@@ -1,6 +1,7 @@
 import { DesktopIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useTheme } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/utils';
 
 interface ThemeToggleProps {
@@ -10,6 +11,7 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ size = 'icon', className }: ThemeToggleProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const isDark = resolvedTheme === 'dark';
 
   return (
@@ -18,8 +20,8 @@ export function ThemeToggle({ size = 'icon', className }: ThemeToggleProps) {
       variant="outline"
       size={size}
       onClick={toggleTheme}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? 'Switch to light mode (D)' : 'Switch to dark mode (D)'}
+      aria-label={isDark ? t('theme.toLight') : t('theme.toDark')}
+      title={`${isDark ? t('theme.toLight') : t('theme.toDark')} (D)`}
       className={cn('relative overflow-hidden rounded-full', className)}
     >
       <SunIcon
@@ -42,11 +44,12 @@ export function ThemeToggle({ size = 'icon', className }: ThemeToggleProps) {
 
 export function ThemeSegmentedControl({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
 
   const options = [
-    { value: 'light' as const, label: 'Light', Icon: SunIcon },
-    { value: 'dark' as const, label: 'Dark', Icon: MoonIcon },
-    { value: 'system' as const, label: 'System', Icon: DesktopIcon },
+    { value: 'light' as const, label: t('theme.light'), Icon: SunIcon },
+    { value: 'dark' as const, label: t('theme.dark'), Icon: MoonIcon },
+    { value: 'system' as const, label: t('theme.system'), Icon: DesktopIcon },
   ];
 
   return (

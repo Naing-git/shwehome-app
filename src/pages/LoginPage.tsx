@@ -7,10 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { ApiClientError } from '@/lib/api';
 
 export function LoginPage() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get('redirect') || '/dashboard';
@@ -32,7 +34,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(email, password);
-      toast.success(`Welcome back, ${user.name}!`);
+      toast.success(t('auth.welcomeBack', { name: user.name }));
       navigate(redirectTo, { replace: true });
     } catch (err) {
       const msg = err instanceof ApiClientError ? err.message : 'Unable to sign in';
@@ -49,10 +51,8 @@ export function LoginPage() {
           <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
             <HouseLineIcon weight="fill" className="size-6" />
           </div>
-          <CardTitle className="text-xl">Sign in to ShweHome</CardTitle>
-          <CardDescription>
-            Post listings, save favorite properties, and reply to inquiries.
-          </CardDescription>
+          <CardTitle className="text-xl">{t('auth.loginTitle')}</CardTitle>
+          <CardDescription>{t('auth.loginSubtitle')}</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-5">
@@ -64,7 +64,7 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="login-email">Email Address</Label>
+              <Label htmlFor="login-email">{t('auth.email')}</Label>
               <Input
                 id="login-email"
                 type="email"
@@ -77,7 +77,7 @@ export function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="login-password">Password</Label>
+              <Label htmlFor="login-password">{t('auth.password')}</Label>
               <Input
                 id="login-password"
                 type="password"
@@ -85,12 +85,12 @@ export function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t('auth.passwordPlaceholder')}
               />
             </div>
 
             <Button type="submit" className="w-full" size="lg" disabled={submitting}>
-              {submitting ? 'Signing in...' : 'Sign In'}
+              {submitting ? t('auth.signingIn') : t('nav.signIn')}
             </Button>
           </form>
 
@@ -99,20 +99,20 @@ export function LoginPage() {
               <div className="space-y-0.5 text-xs">
                 <p className="flex items-center gap-1 font-semibold text-foreground">
                   <SparkleIcon weight="fill" className="size-3.5 text-primary" />
-                  Demo Account Ready
+                  {t('auth.demoReady')}
                 </p>
                 <p className="text-muted-foreground">demo@shwehome.mm / Password123!</p>
               </div>
               <Button type="button" variant="outline" size="xs" onClick={fillDemo}>
-                Fill Demo
+                {t('auth.fillDemo')}
               </Button>
             </div>
           </div>
 
           <p className="text-center text-xs text-muted-foreground">
-            Don&apos;t have an account yet?{' '}
+            {t('auth.noAccount')}{' '}
             <Link to="/register" className="font-semibold text-primary hover:underline">
-              Create one for free
+              {t('auth.createOneFree')}
             </Link>
           </p>
         </CardContent>

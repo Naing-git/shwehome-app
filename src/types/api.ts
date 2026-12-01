@@ -35,14 +35,23 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface TownshipInfo {
+  value: string;
+  labelEn: string;
+  labelMy: string;
+}
+
 export interface LocationInfo {
   slug: CitySlug;
   name: string;
+  nameMy?: string;
   tagline: string;
+  taglineMy?: string;
   imageUrl: string;
   latitude: number;
   longitude: number;
   townships: string[];
+  townshipsDetailed?: TownshipInfo[];
   activeCount: number;
   saleCount: number;
   rentCount: number;
@@ -60,6 +69,7 @@ export interface ListingSummary {
   id: string;
   slug: string;
   title: string;
+  titleMy?: string | null;
   listingType: ListingType;
   propertyType: PropertyType;
   status: ListingStatus;
@@ -84,6 +94,7 @@ export interface ListingSummary {
 
 export interface ListingDetail extends ListingSummary {
   description: string;
+  descriptionMy?: string | null;
   latitude: number | null;
   longitude: number | null;
   amenities: AmenitySlug[];
@@ -131,7 +142,9 @@ export interface ListingSearchParams {
 
 export interface ListingWritePayload {
   title: string;
+  titleMy?: string | null;
   description: string;
+  descriptionMy?: string | null;
   listingType: ListingType;
   propertyType: PropertyType;
   priceMmk: number;
@@ -159,6 +172,7 @@ export interface ReceivedInquiry {
   id: string;
   listingId: string;
   listingTitle: string;
+  listingTitleMy?: string | null;
   listingSlug: string;
   listingCity: CitySlug;
   listingTownship: string;

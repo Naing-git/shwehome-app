@@ -7,10 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { ApiClientError } from '@/lib/api';
 
 export function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -26,7 +28,7 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       const user = await register({ name, email, phone, password });
-      toast.success(`Account created! Welcome, ${user.name}.`);
+      toast.success(t('auth.accountCreated', { name: user.name }));
       navigate('/dashboard', { replace: true });
     } catch (err) {
       const msg = err instanceof ApiClientError ? err.message : 'Unable to create account';
@@ -43,10 +45,8 @@ export function RegisterPage() {
           <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
             <HouseLineIcon weight="fill" className="size-6" />
           </div>
-          <CardTitle className="text-xl">Create your ShweHome account</CardTitle>
-          <CardDescription>
-            Anyone with an account can post property listings across Yangon, Mandalay, and Bago.
-          </CardDescription>
+          <CardTitle className="text-xl">{t('auth.registerTitle')}</CardTitle>
+          <CardDescription>{t('auth.registerSubtitle')}</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-5">
@@ -58,7 +58,7 @@ export function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="reg-name">Full Name</Label>
+              <Label htmlFor="reg-name">{t('auth.fullName')}</Label>
               <Input
                 id="reg-name"
                 required
@@ -70,7 +70,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="reg-email">Email Address</Label>
+              <Label htmlFor="reg-email">{t('auth.email')}</Label>
               <Input
                 id="reg-email"
                 type="email"
@@ -83,7 +83,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="reg-phone">Phone / Viber Number</Label>
+              <Label htmlFor="reg-phone">{t('auth.phoneViber')}</Label>
               <Input
                 id="reg-phone"
                 required
@@ -95,7 +95,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="reg-password">Password</Label>
+              <Label htmlFor="reg-password">{t('auth.password')}</Label>
               <Input
                 id="reg-password"
                 type="password"
@@ -104,19 +104,19 @@ export function RegisterPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
+                placeholder={t('auth.minPassword')}
               />
             </div>
 
             <Button type="submit" className="w-full" size="lg" disabled={submitting}>
-              {submitting ? 'Creating account...' : 'Create Account'}
+              {submitting ? t('auth.creatingAccount') : t('auth.createAccountBtn')}
             </Button>
           </form>
 
           <p className="text-center text-xs text-muted-foreground">
-            Already have an account?{' '}
+            {t('auth.alreadyAccount')}{' '}
             <Link to="/login" className="font-semibold text-primary hover:underline">
-              Sign in
+              {t('nav.signIn')}
             </Link>
           </p>
         </CardContent>

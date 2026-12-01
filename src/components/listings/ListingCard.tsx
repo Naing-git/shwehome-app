@@ -13,14 +13,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { listingsApi } from '@/lib/api';
 import {
-  CITY_LABELS,
   formatLakhs,
   formatSqft,
-  PROPERTY_TYPE_LABELS,
+  getCityLabel,
+  getListingTitle,
+  getPropertyTypeLabel,
+  getStatusLabel,
+  getTownshipLabel,
   resolvePhotoUrl,
-  STATUS_LABELS,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ListingSummary } from '@/types/api';
@@ -32,17 +35,20 @@ interface ListingCardProps {
 
 export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
   const { isAuthenticated } = useAuth();
+  const { lang, t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [favorited, setFavorited] = useState(listing.isFavorited);
   const [toggling, setToggling] = useState(false);
+
+  const displayTitle = getListingTitle(listing, lang);
 
   const handleToggleFavorite = async (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (!isAuthenticated) {
-      toast.info('Sign in to save your favorite properties');
+      toast.info(t('listing.savePrompt'));
       navigate(`/login?redirect=${encodeURIComponent(`/listings/${listing.slug}`)}`);
       return;
     }
@@ -55,16 +61,16 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
     try {
       if (nextState) {
         await listingsApi.favorite(listing.id);
-        toast.success('Saved to your favorites');
+        toast.success(t('listing.savedToast'));
       } else {
         await listingsApi.unfavorite(listing.id);
-        toast.success('Removed from favorites');
+        toast.success(t('listing.unsavedToast'));
       }
       await queryClient.invalidateQueries({ queryKey: ['listings'] });
       await queryClient.invalidateQueries({ queryKey: ['me', 'favorites'] });
     } catch {
       setFavorited(!nextState);
-      toast.error('Could not update saved homes');
+      toast.error(t('listing.saveError'));
     } finally {
       setToggling(false);
     }
@@ -79,7 +85,7 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
         <img
           src={resolvePhotoUrl(listing.coverPhotoUrl)}
-          alt={listing.title}
+          alt={displayTitle}
           loading="lazy"
           className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -95,12 +101,12 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
                 : 'bg-slate-900/90 text-white',
             )}
           >
-            {listing.listingType === 'sale' ? 'For Sale' : 'For Rent'}
+            {listing.listingType === 'sale' ? t('listing.forSale') : t('listing.forRent')}
           </Badge>
           {listing.featured && (
             <Badge className="gap-1 rounded-full border-0 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-900 shadow-xs backdrop-blur-xs dark:bg-slate-900/90 dark:text-slate-100">
               <SparkleIcon weight="fill" className="size-3 text-amber-500" />
-              Featured
+              {t('listing.featured')}
             </Badge>
           )}
           {showStatus && listing.status !== 'active' && (
@@ -108,7 +114,7 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
               variant="secondary"
               className="rounded-full bg-amber-500/95 px-2.5 py-0.5 text-[11px] font-semibold text-white"
             >
-              {STATUS_LABELS[listing.status]}
+              {getStatusLabel(listing.status, lang)}
             </Badge>
           )}
         </div>
@@ -129,7 +135,7 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
         {/* Bottom meta */}
         <div className="absolute right-3 bottom-2.5 left-3 flex items-center justify-between text-xs text-white">
           <span className="rounded-full bg-black/55 px-2.5 py-0.5 font-medium backdrop-blur-xs">
-            {PROPERTY_TYPE_LABELS[listing.propertyType]}
+            {getPropertyTypeLabel(listing.propertyType, lang)}
           </span>
           {listing.photoCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 font-medium backdrop-blur-xs">
@@ -144,18 +150,18 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-lg font-bold tracking-tight text-foreground">
-            {formatLakhs(listing.priceMmk, listing.rentPeriod)}
+            {formatLakhs(listing.priceMmk, listing.rentPeriod, lang)}
           </p>
         </div>
 
         <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold text-foreground transition-colors group-hover:text-primary">
-          {listing.title}
+          {displayTitle}
         </h3>
 
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <MapPinIcon weight="fill" className="size-3.5 shrink-0 text-primary" />
           <span className="truncate">
-            {listing.township}, {CITY_LABELS[listing.city]}
+            {getTownshipLabel(listing.township, lang)}, {getCityLabel(listing.city, lang)}
           </span>
         </p>
 
@@ -163,18 +169,20 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
           {listing.propertyType !== 'land' && listing.bedrooms > 0 && (
             <span className="inline-flex items-center gap-1">
               <BedIcon className="size-4 text-foreground/70" />
-              {listing.bedrooms} {listing.bedrooms === 1 ? 'Bed' : 'Beds'}
+              {listing.bedrooms}{' '}
+              {listing.bedrooms === 1 ? t('listing.bed') : t('listing.beds')}
             </span>
           )}
           {listing.propertyType !== 'land' && listing.bathrooms > 0 && (
             <span className="inline-flex items-center gap-1">
               <BathtubIcon className="size-4 text-foreground/70" />
-              {listing.bathrooms} {listing.bathrooms === 1 ? 'Bath' : 'Baths'}
+              {listing.bathrooms}{' '}
+              {listing.bathrooms === 1 ? t('listing.bath') : t('listing.baths')}
             </span>
           )}
           <span className="inline-flex items-center gap-1">
             <RulerIcon className="size-4 text-foreground/70" />
-            {formatSqft(listing.areaSqft)}
+            {formatSqft(listing.areaSqft, lang)}
           </span>
         </div>
       </div>

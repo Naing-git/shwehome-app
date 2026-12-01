@@ -27,12 +27,14 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useI18n } from '@/context/I18nContext';
 import { listingsApi, locationsApi } from '@/lib/api';
 import {
-  CITY_LABELS,
-  FURNISHING_LABELS,
+  getCityLabel,
+  getFurnishingLabel,
+  getPropertyTypeLabel,
+  getTownshipLabel,
   mmkToLakhs,
-  PROPERTY_TYPE_LABELS,
 } from '@/lib/format';
 import type {
   CitySlug,
@@ -43,20 +45,21 @@ import type {
   PropertyType,
 } from '@/types/api';
 
-const SORT_LABELS: Record<ListingSort, string> = {
-  newest: 'Newest & Featured',
-  price_asc: 'Price: Low to High',
-  price_desc: 'Price: High to Low',
-  area_desc: 'Largest Area',
-};
-
 interface ListingsPageProps {
   defaultListingType?: ListingType;
 }
 
 export function ListingsPage({ defaultListingType }: ListingsPageProps) {
+  const { lang, t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const sortLabels: Record<ListingSort, string> = {
+    newest: t('search.sortNewest'),
+    price_asc: t('search.sortPriceAsc'),
+    price_desc: t('search.sortPriceDesc'),
+    area_desc: t('search.sortAreaDesc'),
+  };
 
   const filters = useMemo<ListingSearchParams>(() => {
     const parseIntParam = (key: string): number | undefined => {
@@ -151,46 +154,47 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
     const chips: Array<{ label: string; onClear: () => void }> = [];
     if (filters.listingType) {
       chips.push({
-        label: filters.listingType === 'sale' ? 'Buy (For Sale)' : 'For Rent',
+        label: filters.listingType === 'sale' ? t('search.chipBuy') : t('search.chipRent'),
         onClear: () => updateFilters({ listingType: undefined, page: 1 }),
       });
     }
     if (filters.city) {
       chips.push({
-        label: CITY_LABELS[filters.city],
+        label: getCityLabel(filters.city, lang),
         onClear: () => updateFilters({ city: undefined, township: undefined, page: 1 }),
       });
     }
     if (filters.township) {
       chips.push({
-        label: filters.township,
+        label: getTownshipLabel(filters.township, lang),
         onClear: () => updateFilters({ township: undefined, page: 1 }),
       });
     }
     if (filters.propertyType) {
       const types = filters.propertyType.split(',').filter(Boolean) as PropertyType[];
       chips.push({
-        label: types.map((t) => PROPERTY_TYPE_LABELS[t] ?? t).join(', '),
+        label: types.map((tp) => getPropertyTypeLabel(tp, lang)).join(', '),
         onClear: () => updateFilters({ propertyType: undefined, page: 1 }),
       });
     }
     if (filters.minPrice || filters.maxPrice) {
-      const minL = filters.minPrice ? `${mmkToLakhs(filters.minPrice)}L` : '0';
-      const maxL = filters.maxPrice ? `${mmkToLakhs(filters.maxPrice)}L` : 'Any';
+      const unit = lang === 'my' ? ' သိန်း' : 'L';
+      const minL = filters.minPrice ? `${mmkToLakhs(filters.minPrice)}${unit}` : '0';
+      const maxL = filters.maxPrice ? `${mmkToLakhs(filters.maxPrice)}${unit}` : t('search.any');
       chips.push({
-        label: `Price: ${minL} – ${maxL}`,
+        label: t('search.chipPrice', { min: minL, max: maxL }),
         onClear: () => updateFilters({ minPrice: undefined, maxPrice: undefined, page: 1 }),
       });
     }
     if (filters.minBedrooms) {
       chips.push({
-        label: `${filters.minBedrooms}+ Beds`,
+        label: t('search.chipBeds', { count: filters.minBedrooms }),
         onClear: () => updateFilters({ minBedrooms: undefined, page: 1 }),
       });
     }
     if (filters.furnishing) {
       chips.push({
-        label: FURNISHING_LABELS[filters.furnishing],
+        label: getFurnishingLabel(filters.furnishing, lang),
         onClear: () => updateFilters({ furnishing: undefined, page: 1 }),
       });
     }
@@ -201,13 +205,15 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
       });
     }
     return chips;
-  }, [filters]);
+  }, [filters, lang, t]);
 
   const pageTitle = (() => {
-    const citySuffix = filters.city ? ` in ${CITY_LABELS[filters.city]}` : ' in Myanmar';
-    if (filters.listingType === 'sale') return `Properties for Sale${citySuffix}`;
-    if (filters.listingType === 'rent') return `Properties for Rent${citySuffix}`;
-    return `Browse All Properties${citySuffix}`;
+    const cityPart = filters.city
+      ? t('search.inCity', { city: getCityLabel(filters.city, lang) })
+      : t('search.inMyanmar');
+    if (filters.listingType === 'sale') return t('search.titleSale', { city: cityPart });
+    if (filters.listingType === 'rent') return t('search.titleRent', { city: cityPart });
+    return t('search.titleAll', { city: cityPart });
   })();
 
   const listings = data?.data ?? [];
@@ -219,16 +225,18 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
       <div className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 md:flex-row md:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Public Property Search
+            {t('search.eyebrow')}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {pageTitle}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {isLoading
-              ? 'Searching properties...'
-              : `${meta.total} ${meta.total === 1 ? 'property' : 'properties'} available`}
-            {isFetching && !isLoading ? ' · Updating...' : ''}
+              ? t('search.searching')
+              : meta.total === 1
+                ? t('search.countSingle')
+                : t('search.count', { count: meta.total })}
+            {isFetching && !isLoading ? t('search.updating') : ''}
           </p>
         </div>
 
@@ -239,7 +247,7 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
               render={<Button variant="outline" className="gap-2 lg:hidden" />}
             >
               <SlidersHorizontalIcon className="size-4" />
-              Filters
+              {t('search.filters')}
               {activeFilterChips.length > 0 && (
                 <Badge className="ml-0.5 size-5 justify-center rounded-full p-0 text-[11px]">
                   {activeFilterChips.length}
@@ -248,7 +256,7 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
             </SheetTrigger>
             <SheetContent side="left" className="w-84 overflow-y-auto p-0">
               <SheetHeader className="border-b border-border/80 px-5 py-4 text-left">
-                <SheetTitle>Search Filters</SheetTitle>
+                <SheetTitle>{t('search.searchFiltersTitle')}</SheetTitle>
               </SheetHeader>
               <div className="p-5">
                 <SearchFilters
@@ -268,14 +276,14 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
               updateFilters({ sort: (val as ListingSort) ?? 'newest', page: 1 })
             }
           >
-            <SelectTrigger className="w-48">
-              <SelectValue>{SORT_LABELS[filters.sort ?? 'newest']}</SelectValue>
+            <SelectTrigger className="w-52">
+              <SelectValue>{sortLabels[filters.sort ?? 'newest']}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="newest">Newest &amp; Featured</SelectItem>
-              <SelectItem value="price_asc">Price: Low to High</SelectItem>
-              <SelectItem value="price_desc">Price: High to Low</SelectItem>
-              <SelectItem value="area_desc">Largest Area</SelectItem>
+              <SelectItem value="newest">{sortLabels.newest}</SelectItem>
+              <SelectItem value="price_asc">{sortLabels.price_asc}</SelectItem>
+              <SelectItem value="price_desc">{sortLabels.price_desc}</SelectItem>
+              <SelectItem value="area_desc">{sortLabels.area_desc}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -322,7 +330,7 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
                 onClick={resetFilters}
                 className="text-xs font-semibold text-primary hover:underline"
               >
-                Clear all
+                {t('search.clearAll')}
               </button>
             </div>
           )}
@@ -340,14 +348,13 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
                 <BuildingsIcon className="size-7" />
               </div>
               <h2 className="mt-4 text-lg font-semibold text-foreground">
-                No properties match your filters
+                {t('search.emptyTitle')}
               </h2>
               <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                Try broadening your price range, clearing the township filter, or browsing across
-                all three cities (Yangon, Mandalay, and Bago).
+                {t('search.emptySubtitle')}
               </p>
               <Button type="button" className="mt-5" onClick={resetFilters}>
-                Reset all filters
+                {t('search.resetAll')}
               </Button>
             </div>
           ) : (
@@ -362,7 +369,11 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
               {meta.totalPages > 1 && (
                 <div className="flex items-center justify-between border-t border-border/80 pt-6">
                   <p className="text-xs font-medium text-muted-foreground">
-                    Page {meta.page} of {meta.totalPages} ({meta.total} properties)
+                    {t('search.pageInfo', {
+                      page: meta.page,
+                      totalPages: meta.totalPages,
+                      total: meta.total,
+                    })}
                   </p>
                   <div className="flex items-center gap-2">
                     <Button
@@ -372,7 +383,7 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
                       onClick={() => updateFilters({ page: meta.page - 1 })}
                     >
                       <CaretLeftIcon className="size-4" />
-                      Previous
+                      {t('search.prev')}
                     </Button>
                     <Button
                       variant="outline"
@@ -380,7 +391,7 @@ export function ListingsPage({ defaultListingType }: ListingsPageProps) {
                       disabled={meta.page >= meta.totalPages}
                       onClick={() => updateFilters({ page: meta.page + 1 })}
                     >
-                      Next
+                      {t('search.next')}
                       <CaretRightIcon className="size-4" />
                     </Button>
                   </div>

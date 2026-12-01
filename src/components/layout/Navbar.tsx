@@ -13,6 +13,7 @@ import {
   SquaresFourIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react';
+import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { ThemeSegmentedControl, ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -33,13 +34,12 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
+import { getCityLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import type { CitySlug } from '@/types/api';
 
-const CITY_LINKS = [
-  { slug: 'yangon', label: 'Yangon' },
-  { slug: 'mandalay', label: 'Mandalay' },
-  { slug: 'bago', label: 'Bago' },
-] as const;
+const CITY_SLUGS: CitySlug[] = ['yangon', 'mandalay', 'bago'];
 
 function getInitials(name: string): string {
   return name
@@ -52,6 +52,7 @@ function getInitials(name: string): string {
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
+  const { lang, t } = useI18n();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -63,24 +64,24 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/92 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link to="/" className="group flex items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xs transition-transform group-hover:scale-[1.03]">
             <HouseLineIcon weight="fill" className="size-5" />
           </div>
-          <div className="flex flex-col leading-none">
+          <div className="flex flex-col gap-0.5 leading-tight">
             <span className="text-base font-semibold tracking-tight text-foreground">
               ShweHome
             </span>
             <span className="text-[11px] font-medium text-muted-foreground">
-              Myanmar Property Portal
+              {t('brand.tagline')}
             </span>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
           <NavLink
             to="/buy"
             className={({ isActive }) =>
@@ -92,7 +93,7 @@ export function Navbar() {
               )
             }
           >
-            Buy
+            {t('nav.buy')}
           </NavLink>
           <NavLink
             to="/rent"
@@ -105,7 +106,7 @@ export function Navbar() {
               )
             }
           >
-            Rent
+            {t('nav.rent')}
           </NavLink>
 
           <DropdownMenu>
@@ -117,20 +118,20 @@ export function Navbar() {
                 />
               }
             >
-              Locations
+              {t('nav.locations')}
               <CaretDownIcon className="size-3.5 opacity-70" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuContent align="start" className="w-56">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Explore Cities</DropdownMenuLabel>
-                {CITY_LINKS.map((city) => (
+                <DropdownMenuLabel>{t('nav.exploreCities')}</DropdownMenuLabel>
+                {CITY_SLUGS.map((slug) => (
                   <DropdownMenuItem
-                    key={city.slug}
-                    onClick={() => navigate(`/listings?city=${city.slug}`)}
+                    key={slug}
+                    onClick={() => navigate(`/listings?city=${slug}`)}
                     className="cursor-pointer"
                   >
                     <MapPinIcon className="size-4 text-primary" />
-                    {city.label}
+                    {getCityLabel(slug, lang)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
@@ -140,14 +141,15 @@ export function Navbar() {
                 className="cursor-pointer"
               >
                 <BuildingsIcon className="size-4 text-muted-foreground" />
-                All Myanmar Listings
+                {t('nav.allMyanmar')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </nav>
 
         {/* Desktop Right Actions */}
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
+          <LanguageSwitch />
           <ThemeToggle />
 
           <Link
@@ -158,7 +160,7 @@ export function Navbar() {
             )}
           >
             <PlusCircleIcon weight="bold" className="size-4" />
-            Post Property
+            {t('nav.postProperty')}
           </Link>
 
           {isAuthenticated && user ? (
@@ -179,7 +181,7 @@ export function Navbar() {
                 <span className="max-w-28 truncate text-sm font-medium">{user.name}</span>
                 <CaretDownIcon className="size-3.5 text-muted-foreground" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-60">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="flex flex-col gap-0.5 py-2">
                     <span className="text-sm font-semibold text-foreground">{user.name}</span>
@@ -193,28 +195,28 @@ export function Navbar() {
                     className="cursor-pointer"
                   >
                     <SquaresFourIcon className="size-4" />
-                    My Listings
+                    {t('nav.myListings')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => navigate('/dashboard?tab=favorites')}
                     className="cursor-pointer"
                   >
                     <HeartIcon className="size-4" />
-                    Saved Homes
+                    {t('nav.savedHomes')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => navigate('/dashboard?tab=inquiries')}
                     className="cursor-pointer"
                   >
                     <ChatCircleTextIcon className="size-4" />
-                    Inquiries Received
+                    {t('nav.inquiriesReceived')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => navigate('/dashboard?tab=profile')}
                     className="cursor-pointer"
                   >
                     <UserCircleIcon className="size-4" />
-                    Profile Settings
+                    {t('nav.profileSettings')}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
@@ -224,7 +226,7 @@ export function Navbar() {
                   className="cursor-pointer"
                 >
                   <SignOutIcon className="size-4" />
-                  Sign Out
+                  {t('nav.signOut')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -234,27 +236,28 @@ export function Navbar() {
                 to="/login"
                 className={buttonVariants({ variant: 'ghost', size: 'default' })}
               >
-                Sign In
+                {t('nav.signIn')}
               </Link>
               <Link
                 to="/register"
                 className={buttonVariants({ variant: 'outline', size: 'default' })}
               >
-                Register
+                {t('nav.register')}
               </Link>
             </div>
           )}
         </div>
 
-        {/* Mobile Menu */}
-        <div className="flex items-center gap-2 md:hidden">
+        {/* Mobile / Tablet Menu */}
+        <div className="flex items-center gap-1.5 lg:hidden">
+          <LanguageSwitch compact />
           <ThemeToggle size="icon-sm" />
           <Link
             to="/listings/new"
             className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'gap-1')}
           >
             <PlusCircleIcon weight="bold" className="size-4" />
-            Post
+            {t('nav.post')}
           </Link>
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
@@ -262,7 +265,7 @@ export function Navbar() {
             >
               <ListIcon className="size-5" />
             </SheetTrigger>
-            <SheetContent side="right" className="w-76 p-0">
+            <SheetContent side="right" className="w-76 overflow-y-auto p-0">
               <SheetHeader className="border-b border-border/80 px-5 py-4 text-left">
                 <SheetTitle className="flex items-center gap-2">
                   <HouseLineIcon weight="fill" className="size-5 text-primary" />
@@ -271,40 +274,46 @@ export function Navbar() {
               </SheetHeader>
               <div className="flex flex-col gap-1 p-4">
                 <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Browse
+                  {t('nav.browse')}
                 </p>
                 <Link
                   to="/buy"
                   onClick={() => setMobileOpen(false)}
                   className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted"
                 >
-                  Properties for Sale (Buy)
+                  {t('nav.forSaleFull')}
                 </Link>
                 <Link
                   to="/rent"
                   onClick={() => setMobileOpen(false)}
                   className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted"
                 >
-                  Properties for Rent
+                  {t('nav.forRentFull')}
                 </Link>
                 <div className="my-2 border-t border-border/60" />
                 <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Locations
+                  {t('nav.locations')}
                 </p>
-                {CITY_LINKS.map((city) => (
+                {CITY_SLUGS.map((slug) => (
                   <Link
-                    key={city.slug}
-                    to={`/listings?city=${city.slug}`}
+                    key={slug}
+                    to={`/listings?city=${slug}`}
                     onClick={() => setMobileOpen(false)}
                     className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium hover:bg-muted"
                   >
                     <MapPinIcon className="size-4 text-primary" />
-                    {city.label}
+                    {getCityLabel(slug, lang)}
                   </Link>
                 ))}
                 <div className="my-2 border-t border-border/60" />
                 <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Appearance
+                  {t('nav.language')}
+                </p>
+                <div className="px-2 py-1">
+                  <LanguageSwitch />
+                </div>
+                <p className="mt-1 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t('nav.appearance')}
                 </p>
                 <div className="px-2 py-1">
                   <ThemeSegmentedControl />
@@ -321,21 +330,21 @@ export function Navbar() {
                       onClick={() => setMobileOpen(false)}
                       className="rounded-xl px-3 py-2 text-sm font-medium hover:bg-muted"
                     >
-                      My Listings
+                      {t('nav.myListings')}
                     </Link>
                     <Link
                       to="/dashboard?tab=favorites"
                       onClick={() => setMobileOpen(false)}
                       className="rounded-xl px-3 py-2 text-sm font-medium hover:bg-muted"
                     >
-                      Saved Homes
+                      {t('nav.savedHomes')}
                     </Link>
                     <Link
                       to="/dashboard?tab=inquiries"
                       onClick={() => setMobileOpen(false)}
                       className="rounded-xl px-3 py-2 text-sm font-medium hover:bg-muted"
                     >
-                      Inquiries Received
+                      {t('nav.inquiriesReceived')}
                     </Link>
                     <Button
                       variant="destructive"
@@ -343,7 +352,7 @@ export function Navbar() {
                       onClick={handleLogout}
                     >
                       <SignOutIcon className="size-4" />
-                      Sign Out
+                      {t('nav.signOut')}
                     </Button>
                   </>
                 ) : (
@@ -353,14 +362,14 @@ export function Navbar() {
                       onClick={() => setMobileOpen(false)}
                       className={buttonVariants({ variant: 'default', size: 'default' })}
                     >
-                      Sign In
+                      {t('nav.signIn')}
                     </Link>
                     <Link
                       to="/register"
                       onClick={() => setMobileOpen(false)}
                       className={buttonVariants({ variant: 'outline', size: 'default' })}
                     >
-                      Create Free Account
+                      {t('nav.createFreeAccount')}
                     </Link>
                   </div>
                 )}

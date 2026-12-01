@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { ThemeSegmentedControl } from '@/components/layout/ThemeToggle';
 import { ListingCard } from '@/components/listings/ListingCard';
 import {
@@ -43,14 +44,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { ApiClientError, authApi, listingsApi, meApi } from '@/lib/api';
 import {
-  CITY_LABELS,
   formatLakhs,
   formatRelativeDate,
-  PROPERTY_TYPE_LABELS,
+  getCityLabel,
+  getListingTitle,
+  getPropertyTypeLabel,
+  getStatusLabel,
+  getTownshipLabel,
   resolvePhotoUrl,
-  STATUS_LABELS,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ListingStatus } from '@/types/api';
@@ -59,6 +63,7 @@ type DashboardTab = 'listings' | 'favorites' | 'inquiries' | 'profile';
 
 export function DashboardPage() {
   const { user, refreshUser } = useAuth();
+  const { lang, t } = useI18n();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -103,28 +108,30 @@ export function DashboardPage() {
   const handleStatusChange = async (id: string, status: ListingStatus) => {
     try {
       await listingsApi.update(id, { status });
-      toast.success(`Status changed to ${STATUS_LABELS[status]}`);
+      toast.success(
+        t('detail.statusUpdatedToast', { status: getStatusLabel(status, lang) }),
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['me', 'listings'] }),
         queryClient.invalidateQueries({ queryKey: ['listings'] }),
         queryClient.invalidateQueries({ queryKey: ['locations'] }),
       ]);
     } catch {
-      toast.error('Failed to update listing status');
+      toast.error(t('listing.saveError'));
     }
   };
 
   const handleDeleteListing = async (id: string) => {
     try {
       await listingsApi.remove(id);
-      toast.success('Listing deleted');
+      toast.success(t('detail.deletedToast'));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['me', 'listings'] }),
         queryClient.invalidateQueries({ queryKey: ['listings'] }),
         queryClient.invalidateQueries({ queryKey: ['locations'] }),
       ]);
     } catch {
-      toast.error('Failed to delete listing');
+      toast.error(t('listing.saveError'));
     }
   };
 
@@ -138,9 +145,9 @@ export function DashboardPage() {
         bio: bio.trim() || null,
       });
       await refreshUser();
-      toast.success('Profile updated');
+      toast.success(t('dash.profileUpdated'));
     } catch (err) {
-      const msg = err instanceof ApiClientError ? err.message : 'Failed to update profile';
+      const msg = err instanceof ApiClientError ? err.message : t('listing.saveError');
       toast.error(msg);
     } finally {
       setSavingProfile(false);
@@ -155,14 +162,12 @@ export function DashboardPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Account Portal
+            {t('dash.eyebrow')}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-            Welcome, {user?.name}
+            {t('dash.welcome', { name: user?.name ?? '' })}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your posted properties, saved homes, and buyer/tenant inquiries.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('dash.subtitle')}</p>
         </div>
 
         <Link
@@ -170,7 +175,7 @@ export function DashboardPage() {
           className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'gap-2 self-start')}
         >
           <PlusCircleIcon weight="bold" className="size-4" />
-          Post New Listing
+          {t('dash.postNew')}
         </Link>
       </div>
 
@@ -178,32 +183,36 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card className="rounded-3xl">
           <CardContent className="p-5">
-            <p className="text-xs font-medium text-muted-foreground">My Listings</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('nav.myListings')}</p>
             <p className="mt-1 text-2xl font-bold">{myListings.length}</p>
-            <p className="text-xs text-primary">{activeListingsCount} active publicly</p>
+            <p className="text-xs text-primary">
+              {t('dash.activePublicly', { count: activeListingsCount })}
+            </p>
           </CardContent>
         </Card>
         <Card className="rounded-3xl">
           <CardContent className="p-5">
-            <p className="text-xs font-medium text-muted-foreground">Saved Homes</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('nav.savedHomes')}</p>
             <p className="mt-1 text-2xl font-bold">{myFavorites.length}</p>
-            <p className="text-xs text-muted-foreground">Bookmarked listings</p>
+            <p className="text-xs text-muted-foreground">{t('dash.bookmarkedDesc')}</p>
           </CardContent>
         </Card>
         <Card className="rounded-3xl">
           <CardContent className="p-5">
-            <p className="text-xs font-medium text-muted-foreground">Inquiries Received</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              {t('nav.inquiriesReceived')}
+            </p>
             <p className="mt-1 text-2xl font-bold">{myInquiries.length}</p>
-            <p className="text-xs text-muted-foreground">Direct buyer &amp; tenant leads</p>
+            <p className="text-xs text-muted-foreground">{t('dash.leadsDesc')}</p>
           </CardContent>
         </Card>
         <Card className="rounded-3xl">
           <CardContent className="p-5">
-            <p className="text-xs font-medium text-muted-foreground">Total Listing Views</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('dash.totalViews')}</p>
             <p className="mt-1 text-2xl font-bold">
               {myListings.reduce((sum, l) => sum + l.viewsCount, 0)}
             </p>
-            <p className="text-xs text-muted-foreground">Across all your properties</p>
+            <p className="text-xs text-muted-foreground">{t('dash.acrossAll')}</p>
           </CardContent>
         </Card>
       </div>
@@ -217,19 +226,19 @@ export function DashboardPage() {
         <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
           <TabsTrigger value="listings" className="gap-1.5">
             <BuildingsIcon className="size-4" />
-            My Listings ({myListings.length})
+            {t('dash.tabListings', { count: myListings.length })}
           </TabsTrigger>
           <TabsTrigger value="favorites" className="gap-1.5">
             <HeartIcon className="size-4" />
-            Saved Homes ({myFavorites.length})
+            {t('dash.tabFavorites', { count: myFavorites.length })}
           </TabsTrigger>
           <TabsTrigger value="inquiries" className="gap-1.5">
             <ChatCircleTextIcon className="size-4" />
-            Inquiries ({myInquiries.length})
+            {t('dash.tabInquiries', { count: myInquiries.length })}
           </TabsTrigger>
           <TabsTrigger value="profile" className="gap-1.5">
             <UserCircleIcon className="size-4" />
-            Profile
+            {t('dash.tabProfile')}
           </TabsTrigger>
         </TabsList>
 
@@ -245,150 +254,157 @@ export function DashboardPage() {
             <Card className="rounded-3xl border-dashed">
               <CardContent className="flex flex-col items-center py-14 text-center">
                 <BuildingsIcon className="size-10 text-muted-foreground" />
-                <h2 className="mt-3 text-base font-semibold">You haven&apos;t posted any listings yet</h2>
+                <h2 className="mt-3 text-base font-semibold">{t('dash.noListingsTitle')}</h2>
                 <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  Publish your home, condo, commercial space, or land plot in Yangon, Mandalay, or
-                  Bago in minutes.
+                  {t('dash.noListingsDesc')}
                 </p>
                 <Link to="/listings/new" className={cn(buttonVariants(), 'mt-4 gap-2')}>
                   <PlusCircleIcon weight="bold" className="size-4" />
-                  Post Your First Property
+                  {t('dash.postFirst')}
                 </Link>
               </CardContent>
             </Card>
           ) : (
             <div className="space-y-4">
-              {myListings.map((item) => (
-                <Card key={item.id} className="overflow-hidden rounded-3xl">
-                  <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                    <Link
-                      to={`/listings/${item.slug}`}
-                      className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-2xl bg-muted sm:w-48"
-                    >
-                      <img
-                        src={resolvePhotoUrl(item.coverPhotoUrl)}
-                        alt={item.title}
-                        className="size-full object-cover"
-                      />
-                    </Link>
-
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge
-                          className={cn(
-                            'rounded-full text-[11px]',
-                            item.listingType === 'sale'
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100',
-                          )}
-                        >
-                          {item.listingType === 'sale' ? 'For Sale' : 'For Rent'}
-                        </Badge>
-                        <Badge variant="secondary" className="rounded-full text-[11px]">
-                          {PROPERTY_TYPE_LABELS[item.propertyType]}
-                        </Badge>
-                        <Badge
-                          variant={item.status === 'active' ? 'outline' : 'secondary'}
-                          className={cn(
-                            'rounded-full text-[11px]',
-                            item.status === 'active' && 'border-primary/30 text-primary',
-                            item.status !== 'active' &&
-                              'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-                          )}
-                        >
-                          {STATUS_LABELS[item.status]}
-                        </Badge>
-                      </div>
-
+              {myListings.map((item) => {
+                const displayTitle = getListingTitle(item, lang);
+                return (
+                  <Card key={item.id} className="overflow-hidden rounded-3xl">
+                    <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                       <Link
                         to={`/listings/${item.slug}`}
-                        className="block truncate text-base font-semibold hover:text-primary"
+                        className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-2xl bg-muted sm:w-48"
                       >
-                        {item.title}
+                        <img
+                          src={resolvePhotoUrl(item.coverPhotoUrl)}
+                          alt={displayTitle}
+                          className="size-full object-cover"
+                        />
                       </Link>
 
-                      <p className="text-sm font-bold text-primary">
-                        {formatLakhs(item.priceMmk, item.rentPeriod)}
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPinIcon className="size-3.5 text-primary" />
-                          {item.township}, {CITY_LABELS[item.city]}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <EyeIcon className="size-3.5" />
-                          {item.viewsCount} views
-                        </span>
-                        <span>Posted {formatRelativeDate(item.createdAt)}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-                      <Select
-                        value={item.status}
-                        onValueChange={(val) => {
-                          if (val) void handleStatusChange(item.id, val as ListingStatus);
-                        }}
-                      >
-                        <SelectTrigger size="sm" className="w-32">
-                          <SelectValue>{STATUS_LABELS[item.status]}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="active">Active</SelectItem>
-                          <SelectItem value="sold">Sold</SelectItem>
-                          <SelectItem value="rented">Rented</SelectItem>
-                          <SelectItem value="archived">Archived</SelectItem>
-                        </SelectContent>
-                      </Select>
-
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          to={`/listings/${item.id}/edit`}
-                          className={cn(
-                            buttonVariants({ variant: 'outline', size: 'sm' }),
-                            'gap-1',
-                          )}
-                        >
-                          <PencilSimpleIcon className="size-3.5" />
-                          Edit
-                        </Link>
-                        <AlertDialog>
-                          <AlertDialogTrigger
-                            render={
-                              <Button
-                                variant="destructive"
-                                size="icon-sm"
-                                aria-label={`Delete ${item.title}`}
-                              />
-                            }
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            className={cn(
+                              'rounded-full text-[11px]',
+                              item.listingType === 'sale'
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100',
+                            )}
                           >
-                            <TrashIcon className="size-4" />
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete listing?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Permanently delete &ldquo;{item.title}&rdquo;? This cannot be
-                                undone.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                variant="destructive"
-                                onClick={() => void handleDeleteListing(item.id)}
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                            {item.listingType === 'sale'
+                              ? t('listing.forSale')
+                              : t('listing.forRent')}
+                          </Badge>
+                          <Badge variant="secondary" className="rounded-full text-[11px]">
+                            {getPropertyTypeLabel(item.propertyType, lang)}
+                          </Badge>
+                          <Badge
+                            variant={item.status === 'active' ? 'outline' : 'secondary'}
+                            className={cn(
+                              'rounded-full text-[11px]',
+                              item.status === 'active' && 'border-primary/30 text-primary',
+                              item.status !== 'active' &&
+                                'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                            )}
+                          >
+                            {getStatusLabel(item.status, lang)}
+                          </Badge>
+                        </div>
+
+                        <Link
+                          to={`/listings/${item.slug}`}
+                          className="block truncate text-base font-semibold hover:text-primary"
+                        >
+                          {displayTitle}
+                        </Link>
+
+                        <p className="text-sm font-bold text-primary">
+                          {formatLakhs(item.priceMmk, item.rentPeriod, lang)}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPinIcon className="size-3.5 text-primary" />
+                            {getTownshipLabel(item.township, lang)}, {getCityLabel(item.city, lang)}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <EyeIcon className="size-3.5" />
+                            {t('listing.views', { count: item.viewsCount })}
+                          </span>
+                          <span>
+                            {t('listing.posted', { time: formatRelativeDate(item.createdAt, lang) })}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+
+                      <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                        <Select
+                          value={item.status}
+                          onValueChange={(val) => {
+                            if (val) void handleStatusChange(item.id, val as ListingStatus);
+                          }}
+                        >
+                          <SelectTrigger size="sm" className="w-36">
+                            <SelectValue>{getStatusLabel(item.status, lang)}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">{getStatusLabel('active', lang)}</SelectItem>
+                            <SelectItem value="sold">{getStatusLabel('sold', lang)}</SelectItem>
+                            <SelectItem value="rented">{getStatusLabel('rented', lang)}</SelectItem>
+                            <SelectItem value="archived">
+                              {getStatusLabel('archived', lang)}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            to={`/listings/${item.id}/edit`}
+                            className={cn(
+                              buttonVariants({ variant: 'outline', size: 'sm' }),
+                              'gap-1',
+                            )}
+                          >
+                            <PencilSimpleIcon className="size-3.5" />
+                            {t('detail.edit')}
+                          </Link>
+                          <AlertDialog>
+                            <AlertDialogTrigger
+                              render={
+                                <Button
+                                  variant="destructive"
+                                  size="icon-sm"
+                                  aria-label={`Delete ${displayTitle}`}
+                                />
+                              }
+                            >
+                              <TrashIcon className="size-4" />
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>{t('dash.deleteTitle')}</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  {t('dash.deleteDesc', { title: displayTitle })}
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>{t('detail.cancel')}</AlertDialogCancel>
+                                <AlertDialogAction
+                                  variant="destructive"
+                                  onClick={() => void handleDeleteListing(item.id)}
+                                >
+                                  {t('detail.delete')}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </TabsContent>
@@ -405,12 +421,10 @@ export function DashboardPage() {
             <Card className="rounded-3xl border-dashed">
               <CardContent className="flex flex-col items-center py-14 text-center">
                 <HeartIcon className="size-10 text-muted-foreground" />
-                <h2 className="mt-3 text-base font-semibold">No saved homes yet</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Tap the heart icon on any property card to bookmark it for later.
-                </p>
+                <h2 className="mt-3 text-base font-semibold">{t('dash.noFavTitle')}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t('dash.noFavDesc')}</p>
                 <Link to="/listings" className={cn(buttonVariants(), 'mt-4')}>
-                  Explore Properties
+                  {t('dash.exploreProps')}
                 </Link>
               </CardContent>
             </Card>
@@ -431,59 +445,62 @@ export function DashboardPage() {
             <Card className="rounded-3xl border-dashed">
               <CardContent className="flex flex-col items-center py-14 text-center">
                 <ChatCircleTextIcon className="size-10 text-muted-foreground" />
-                <h2 className="mt-3 text-base font-semibold">No inquiries received yet</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Messages sent by buyers or tenants on your listings will appear here.
-                </p>
+                <h2 className="mt-3 text-base font-semibold">{t('dash.noInqTitle')}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t('dash.noInqDesc')}</p>
               </CardContent>
             </Card>
           ) : (
-            myInquiries.map((inq) => (
-              <Card key={inq.id} className="rounded-3xl">
-                <CardContent className="space-y-3 p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Inquiry for{' '}
-                        <Link
-                          to={`/listings/${inq.listingSlug}`}
-                          className="font-semibold text-primary hover:underline"
-                        >
-                          {inq.listingTitle}
-                        </Link>{' '}
-                        ({inq.listingTownship}, {CITY_LABELS[inq.listingCity]})
-                      </p>
-                      <h3 className="mt-1 text-base font-semibold">{inq.senderName}</h3>
+            myInquiries.map((inq) => {
+              const titleText =
+                lang === 'my' && inq.listingTitleMy ? inq.listingTitleMy : inq.listingTitle;
+              return (
+                <Card key={inq.id} className="rounded-3xl">
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {t('dash.inquiryFor')}{' '}
+                          <Link
+                            to={`/listings/${inq.listingSlug}`}
+                            className="font-semibold text-primary hover:underline"
+                          >
+                            {titleText}
+                          </Link>{' '}
+                          ({getTownshipLabel(inq.listingTownship, lang)},{' '}
+                          {getCityLabel(inq.listingCity, lang)})
+                        </p>
+                        <h3 className="mt-1 text-base font-semibold">{inq.senderName}</h3>
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {formatRelativeDate(inq.createdAt, lang)}
+                      </span>
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      {formatRelativeDate(inq.createdAt)}
-                    </span>
-                  </div>
 
-                  <p className="rounded-2xl bg-muted/50 p-3.5 text-sm leading-relaxed text-foreground">
-                    {inq.message}
-                  </p>
+                    <p className="rounded-2xl bg-muted/50 p-3.5 text-sm leading-relaxed text-foreground">
+                      {inq.message}
+                    </p>
 
-                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-                    <a
-                      href={`tel:${inq.senderPhone.replace(/\s+/g, '')}`}
-                      className="inline-flex items-center gap-1.5 text-primary hover:underline"
-                    >
-                      <PhoneIcon weight="fill" className="size-3.5" />
-                      {inq.senderPhone}
-                    </a>
-                    {inq.senderEmail && (
+                    <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
                       <a
-                        href={`mailto:${inq.senderEmail}`}
-                        className="text-muted-foreground hover:text-foreground hover:underline"
+                        href={`tel:${inq.senderPhone.replace(/\s+/g, '')}`}
+                        className="inline-flex items-center gap-1.5 text-primary hover:underline"
                       >
-                        {inq.senderEmail}
+                        <PhoneIcon weight="fill" className="size-3.5" />
+                        {inq.senderPhone}
                       </a>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+                      {inq.senderEmail && (
+                        <a
+                          href={`mailto:${inq.senderEmail}`}
+                          className="text-muted-foreground hover:text-foreground hover:underline"
+                        >
+                          {inq.senderEmail}
+                        </a>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
           )}
         </TabsContent>
 
@@ -491,31 +508,36 @@ export function DashboardPage() {
         <TabsContent value="profile" className="space-y-6">
           <Card className="max-w-xl rounded-3xl">
             <CardHeader>
-              <CardTitle>Appearance</CardTitle>
-              <CardDescription>
-                Choose Light, Dark, or match your system preference (shortcut: press D).
-              </CardDescription>
+              <CardTitle>{t('dash.appearanceTitle')}</CardTitle>
+              <CardDescription>{t('dash.appearanceDesc')}</CardDescription>
             </CardHeader>
-            <CardContent>
-              <ThemeSegmentedControl className="max-w-xs" />
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">{t('dash.languageLabel')}</Label>
+                <div>
+                  <LanguageSwitch />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">{t('dash.themeLabel')}</Label>
+                <ThemeSegmentedControl className="max-w-xs" />
+              </div>
             </CardContent>
           </Card>
 
           <Card className="max-w-xl rounded-3xl">
             <CardHeader>
-              <CardTitle>Profile Settings</CardTitle>
-              <CardDescription>
-                Keep your name and phone number up to date for new property listings.
-              </CardDescription>
+              <CardTitle>{t('dash.profileTitle')}</CardTitle>
+              <CardDescription>{t('dash.profileDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="prof-email">Email</Label>
+                  <Label htmlFor="prof-email">{t('auth.email')}</Label>
                   <Input id="prof-email" value={user?.email ?? ''} disabled />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="prof-name">Full Name</Label>
+                  <Label htmlFor="prof-name">{t('auth.fullName')}</Label>
                   <Input
                     id="prof-name"
                     required
@@ -525,7 +547,7 @@ export function DashboardPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="prof-phone">Phone / Viber</Label>
+                  <Label htmlFor="prof-phone">{t('auth.phoneViber')}</Label>
                   <Input
                     id="prof-phone"
                     required
@@ -535,17 +557,17 @@ export function DashboardPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="prof-bio">Short Bio (optional)</Label>
+                  <Label htmlFor="prof-bio">{t('dash.bioOptional')}</Label>
                   <Textarea
                     id="prof-bio"
                     rows={3}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    placeholder="e.g. Homeowner in Yangon or property consultant..."
+                    placeholder={t('dash.bioPlaceholder')}
                   />
                 </div>
                 <Button type="submit" disabled={savingProfile}>
-                  {savingProfile ? 'Saving...' : 'Save Profile'}
+                  {savingProfile ? t('dash.saving') : t('dash.saveProfile')}
                 </Button>
               </form>
             </CardContent>

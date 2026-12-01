@@ -8,9 +8,19 @@
       name="description"
       content="Discover properties to buy, sell, or rent across Yangon, Mandalay, and Bago. Browse verified condos, apartments, houses, commercial spaces, and land plots."
     />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script>
       (function () {
         try {
+          var storedLang = localStorage.getItem('shwehome_lang');
+          if (storedLang === 'my' || storedLang === 'en') {
+            document.documentElement.lang = storedLang;
+          }
           var stored = localStorage.getItem('theme');
           var resolved =
             stored === 'dark' || stored === 'light'

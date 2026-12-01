@@ -23,8 +23,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useI18n } from '@/context/I18nContext';
 import { listingsApi, locationsApi } from '@/lib/api';
-import { ALL_PROPERTY_TYPES, CITY_LABELS, PROPERTY_TYPE_LABELS } from '@/lib/format';
+import {
+  ALL_PROPERTY_TYPES,
+  getCityLabel,
+  getLocationName,
+  getLocationTagline,
+  getPropertyTypeLabel,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { CitySlug, ListingType, PropertyType } from '@/types/api';
 
@@ -32,6 +39,7 @@ const HERO_IMAGE =
   'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=80';
 
 export function HomePage() {
+  const { lang, t } = useI18n();
   const navigate = useNavigate();
   const [tab, setTab] = useState<ListingType>('sale');
   const [city, setCity] = useState<CitySlug | 'all'>('all');
@@ -78,14 +86,13 @@ export function HomePage() {
           <div className="mx-auto max-w-3xl text-center">
             <Badge className="mb-4 gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-medium text-white backdrop-blur-md">
               <SparkleIcon weight="fill" className="size-3.5 text-emerald-300" />
-              Yangon · Mandalay · Bago
+              {t('home.citiesBadge')}
             </Badge>
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Find your next home or investment across Myanmar
+              {t('home.heroTitle')}
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
-              Browse curated condos, apartments, houses, commercial spaces, and land plots for sale
-              or rent—or create an account to list your own property for free.
+              {t('home.heroSubtitle')}
             </p>
           </div>
 
@@ -103,7 +110,7 @@ export function HomePage() {
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  Buy
+                  {t('nav.buy')}
                 </button>
                 <button
                   type="button"
@@ -115,7 +122,7 @@ export function HomePage() {
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  Rent
+                  {t('nav.rent')}
                 </button>
               </div>
               <Link
@@ -123,7 +130,7 @@ export function HomePage() {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
               >
                 <PlusCircleIcon weight="bold" className="size-4" />
-                Have a property to sell or rent? List it now
+                {t('home.sellCtaInline')}
               </Link>
             </div>
 
@@ -137,14 +144,14 @@ export function HomePage() {
               >
                 <SelectTrigger className="h-11 w-full bg-muted/60">
                   <SelectValue>
-                    {city === 'all' ? 'All Cities' : CITY_LABELS[city]}
+                    {city === 'all' ? t('home.allCities') : getCityLabel(city, lang)}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Cities</SelectItem>
-                  <SelectItem value="yangon">Yangon</SelectItem>
-                  <SelectItem value="mandalay">Mandalay</SelectItem>
-                  <SelectItem value="bago">Bago</SelectItem>
+                  <SelectItem value="all">{t('home.allCities')}</SelectItem>
+                  <SelectItem value="yangon">{getCityLabel('yangon', lang)}</SelectItem>
+                  <SelectItem value="mandalay">{getCityLabel('mandalay', lang)}</SelectItem>
+                  <SelectItem value="bago">{getCityLabel('bago', lang)}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -157,15 +164,15 @@ export function HomePage() {
                 <SelectTrigger className="h-11 w-full bg-muted/60">
                   <SelectValue>
                     {propertyType === 'all'
-                      ? 'All Property Types'
-                      : PROPERTY_TYPE_LABELS[propertyType]}
+                      ? t('home.allPropertyTypes')
+                      : getPropertyTypeLabel(propertyType, lang)}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Property Types</SelectItem>
+                  <SelectItem value="all">{t('home.allPropertyTypes')}</SelectItem>
                   {ALL_PROPERTY_TYPES.map((type) => (
                     <SelectItem key={type} value={type}>
-                      {PROPERTY_TYPE_LABELS[type]}
+                      {getPropertyTypeLabel(type, lang)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -176,14 +183,14 @@ export function HomePage() {
                 <Input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="Township, street, condo or keyword..."
+                  placeholder={t('home.searchPlaceholder')}
                   className="h-11 bg-muted/60 pl-10"
                 />
               </div>
 
               <Button type="submit" size="lg" className="h-11 gap-2 px-6 sm:col-span-2 lg:col-span-1">
                 <MagnifyingGlassIcon weight="bold" className="size-4" />
-                Search
+                {t('home.search')}
               </Button>
             </form>
           </div>
@@ -195,17 +202,17 @@ export function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Browse by Location
+              {t('home.browseByLocation')}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Explore Yangon, Mandalay &amp; Bago
+              {t('home.exploreCitiesTitle')}
             </h2>
           </div>
           <Link
             to="/listings"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
           >
-            View all properties
+            {t('home.viewAllProperties')}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>
@@ -223,7 +230,7 @@ export function HomePage() {
                 >
                   <img
                     src={loc.imageUrl}
-                    alt={`${loc.name}, Myanmar`}
+                    alt={`${getLocationName(loc, lang)}, Myanmar`}
                     loading="lazy"
                     className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
@@ -232,16 +239,20 @@ export function HomePage() {
                   <div className="relative z-10 space-y-2">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-md">
                       <MapPinIcon weight="fill" className="size-3.5 text-emerald-300" />
-                      {loc.activeCount} Active {loc.activeCount === 1 ? 'Listing' : 'Listings'}
+                      {loc.activeCount === 1
+                        ? t('home.activeListingSingle')
+                        : t('home.activeListingsCount', { count: loc.activeCount })}
                     </div>
-                    <h3 className="text-2xl font-bold tracking-tight">{loc.name}</h3>
+                    <h3 className="text-2xl font-bold tracking-tight">
+                      {getLocationName(loc, lang)}
+                    </h3>
                     <p className="line-clamp-2 text-xs leading-relaxed text-slate-200">
-                      {loc.tagline}
+                      {getLocationTagline(loc, lang)}
                     </p>
                     <div className="flex items-center gap-3 pt-1 text-xs font-medium text-emerald-200">
-                      <span>{loc.saleCount} for Sale</span>
+                      <span>{t('home.saleCount', { count: loc.saleCount })}</span>
                       <span>·</span>
-                      <span>{loc.rentCount} for Rent</span>
+                      <span>{t('home.rentCount', { count: loc.rentCount })}</span>
                     </div>
                   </div>
                 </Link>
@@ -254,17 +265,17 @@ export function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Buy Property
+              {t('home.featuredSaleEyebrow')}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Featured Properties for Sale
+              {t('home.featuredSaleTitle')}
             </h2>
           </div>
           <Link
             to="/buy"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
           >
-            Browse all for sale
+            {t('home.browseAllSale')}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>
@@ -285,17 +296,17 @@ export function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Rent Property
+              {t('home.featuredRentEyebrow')}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Latest Homes &amp; Spaces for Rent
+              {t('home.featuredRentTitle')}
             </h2>
           </div>
           <Link
             to="/rent"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
           >
-            Browse all rentals
+            {t('home.browseAllRent')}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>
@@ -318,24 +329,22 @@ export function HomePage() {
             <div className="space-y-4">
               <Badge className="gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-medium text-emerald-100">
                 <BuildingsIcon className="size-3.5" />
-                Open to Owners, Landlords &amp; Agents
+                {t('home.ctaBadge')}
               </Badge>
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Ready to sell or rent your property?
+                {t('home.ctaTitle')}
               </h2>
               <p className="max-w-2xl text-sm leading-relaxed text-emerald-100/90 sm:text-base">
-                Anyone with a free ShweHome account can publish listings across Yangon, Mandalay,
-                and Bago with high-resolution photo uploads, direct buyer inquiries, and instant
-                status management.
+                {t('home.ctaSubtitle')}
               </p>
               <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-xs font-medium text-emerald-200">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircleIcon weight="fill" className="size-4 text-emerald-400" />
-                  Instant publishing with any account
+                  {t('home.ctaPoint1')}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheckIcon weight="fill" className="size-4 text-emerald-400" />
-                  Direct phone &amp; inquiry inbox
+                  {t('home.ctaPoint2')}
                 </span>
               </div>
             </div>
@@ -349,7 +358,7 @@ export function HomePage() {
                 )}
               >
                 <PlusCircleIcon weight="bold" className="size-5" />
-                Post a Listing
+                {t('home.postAListing')}
               </Link>
               <Link
                 to="/register"
@@ -358,7 +367,7 @@ export function HomePage() {
                   'border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white',
                 )}
               >
-                Create Free Account
+                {t('nav.createFreeAccount')}
               </Link>
             </div>
           </div>

@@ -25,19 +25,21 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { ApiClientError, locationsApi, uploadsApi } from '@/lib/api';
 import {
   ALL_AMENITIES,
   ALL_PROPERTY_TYPES,
-  AMENITY_LABELS,
-  CITY_LABELS,
   formatMmk,
-  FURNISHING_LABELS,
+  getAmenityLabel,
+  getCityLabel,
+  getFurnishingLabel,
+  getPropertyTypeLabel,
+  getStatusLabel,
+  getTownshipLabel,
   lakhsToMmk,
   mmkToLakhs,
-  PROPERTY_TYPE_LABELS,
   resolvePhotoUrl,
-  STATUS_LABELS,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type {
@@ -72,6 +74,7 @@ export function ListingForm({
   submitting,
 }: ListingFormProps) {
   const { user } = useAuth();
+  const { lang, t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { data: locations = [] } = useQuery({
@@ -87,7 +90,9 @@ export function ListingForm({
   );
   const [status, setStatus] = useState<ListingStatus>(initialListing?.status ?? 'active');
   const [title, setTitle] = useState(initialListing?.title ?? '');
+  const [titleMy, setTitleMy] = useState(initialListing?.titleMy ?? '');
   const [description, setDescription] = useState(initialListing?.description ?? '');
+  const [descriptionMy, setDescriptionMy] = useState(initialListing?.descriptionMy ?? '');
   const [city, setCity] = useState<CitySlug>(initialListing?.city ?? 'yangon');
   const [township, setTownship] = useState(initialListing?.township ?? 'Bahan');
   const [address, setAddress] = useState(initialListing?.address ?? '');
@@ -147,7 +152,7 @@ export function ListingForm({
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
     if (photos.length + files.length > 10) {
-      toast.error('You can add up to 10 photos per listing');
+      toast.error('Maximum 10 photos per listing');
       return;
     }
 
@@ -226,25 +231,27 @@ export function ListingForm({
     setFormError(null);
 
     if (title.trim().length < 8) {
-      setFormError('Title must be at least 8 characters long.');
+      setFormError(t('form.errTitle'));
       return;
     }
     if (description.trim().length < 20) {
-      setFormError('Description must be at least 20 characters long.');
+      setFormError(t('form.errDesc'));
       return;
     }
     if (!computedMmk) {
-      setFormError('Please enter a valid positive price in Lakhs.');
+      setFormError(t('form.errPrice'));
       return;
     }
     if (photos.length === 0) {
-      setFormError('Please upload or add at least 1 property photo.');
+      setFormError(t('form.errPhotos'));
       return;
     }
 
     const payload: ListingWritePayload = {
       title: title.trim(),
+      titleMy: titleMy.trim() || null,
       description: description.trim(),
+      descriptionMy: descriptionMy.trim() || null,
       listingType,
       propertyType,
       priceMmk: computedMmk,
@@ -272,7 +279,7 @@ export function ListingForm({
       await onSubmit(payload);
     } catch (err) {
       const msg =
-        err instanceof ApiClientError ? err.message : 'Failed to save listing. Please try again.';
+        err instanceof ApiClientError ? err.message : t('listing.saveError');
       setFormError(msg);
       toast.error(msg);
     }
@@ -289,15 +296,13 @@ export function ListingForm({
       {/* 1. Basics */}
       <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>1. Property Basics</CardTitle>
-          <CardDescription>
-            Choose whether you are selling or renting out your property.
-          </CardDescription>
+          <CardTitle>{t('form.sec1Title')}</CardTitle>
+          <CardDescription>{t('form.sec1Desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Listing Type *</Label>
+              <Label>{t('form.listingType')}</Label>
               <div className="grid grid-cols-2 gap-2">
                 {(['sale', 'rent'] as const).map((type) => (
                   <button
@@ -311,7 +316,7 @@ export function ListingForm({
                         : 'border-border bg-background hover:bg-muted',
                     )}
                   >
-                    {type === 'sale' ? 'For Sale (Sell)' : 'For Rent'}
+                    {type === 'sale' ? t('form.forSaleSell') : t('listing.forRent')}
                   </button>
                 ))}
               </div>
@@ -319,19 +324,19 @@ export function ListingForm({
 
             {mode === 'edit' && (
               <div className="space-y-2">
-                <Label>Listing Status</Label>
+                <Label>{t('form.listingStatus')}</Label>
                 <Select
                   value={status}
                   onValueChange={(val) => val && setStatus(val as ListingStatus)}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue>{STATUS_LABELS[status]}</SelectValue>
+                    <SelectValue>{getStatusLabel(status, lang)}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active (Visible publicly)</SelectItem>
-                    <SelectItem value="sold">Sold</SelectItem>
-                    <SelectItem value="rented">Rented</SelectItem>
-                    <SelectItem value="archived">Archived (Hidden)</SelectItem>
+                    <SelectItem value="active">{getStatusLabel('active', lang)}</SelectItem>
+                    <SelectItem value="sold">{getStatusLabel('sold', lang)}</SelectItem>
+                    <SelectItem value="rented">{getStatusLabel('rented', lang)}</SelectItem>
+                    <SelectItem value="archived">{getStatusLabel('archived', lang)}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -339,7 +344,7 @@ export function ListingForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Property Category *</Label>
+            <Label>{t('form.propertyCategory')}</Label>
             <div className="flex flex-wrap gap-2">
               {ALL_PROPERTY_TYPES.map((type) => (
                 <button
@@ -353,36 +358,61 @@ export function ListingForm({
                       : 'border-border bg-background text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {PROPERTY_TYPE_LABELS[type]}
+                  {getPropertyTypeLabel(type, lang)}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="listing-title">Listing Title *</Label>
-            <Input
-              id="listing-title"
-              required
-              minLength={8}
-              maxLength={120}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Modern 3BR Condo with Balcony in Bahan Township"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="listing-title">{t('form.titleEn')}</Label>
+              <Input
+                id="listing-title"
+                required
+                minLength={8}
+                maxLength={120}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t('form.titleEnPlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="listing-title-my">{t('form.titleMy')}</Label>
+              <Input
+                id="listing-title-my"
+                maxLength={180}
+                value={titleMy}
+                onChange={(e) => setTitleMy(e.target.value)}
+                placeholder={t('form.titleMyPlaceholder')}
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="listing-desc">Detailed Description *</Label>
+            <Label htmlFor="listing-desc">{t('form.descEn')}</Label>
             <Textarea
               id="listing-desc"
               required
               minLength={20}
               maxLength={5000}
-              rows={5}
+              rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the layout, neighborhood highlights, backup power/water, nearby landmarks, and viewing availability..."
+              placeholder={t('form.descEnPlaceholder')}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="listing-desc-my">{t('form.descMy')}</Label>
+            <Textarea
+              id="listing-desc-my"
+              maxLength={6000}
+              rows={3}
+              value={descriptionMy}
+              onChange={(e) => setDescriptionMy(e.target.value)}
+              placeholder={t('form.descMyPlaceholder')}
             />
           </div>
         </CardContent>
@@ -391,43 +421,43 @@ export function ListingForm({
       {/* 2. Location & Price */}
       <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>2. Location &amp; Pricing</CardTitle>
-          <CardDescription>
-            Enter prices in Lakhs MMK (1 Lakh = 100,000 MMK).
-          </CardDescription>
+          <CardTitle>{t('form.sec2Title')}</CardTitle>
+          <CardDescription>{t('form.sec2Desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>City / Region *</Label>
+              <Label>{t('form.city')}</Label>
               <Select
                 value={city}
                 onValueChange={(val) => val && handleCityChange(val as CitySlug)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue>{CITY_LABELS[city]}</SelectValue>
+                  <SelectValue>{getCityLabel(city, lang)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="yangon">Yangon</SelectItem>
-                  <SelectItem value="mandalay">Mandalay</SelectItem>
-                  <SelectItem value="bago">Bago</SelectItem>
+                  <SelectItem value="yangon">{getCityLabel('yangon', lang)}</SelectItem>
+                  <SelectItem value="mandalay">{getCityLabel('mandalay', lang)}</SelectItem>
+                  <SelectItem value="bago">{getCityLabel('bago', lang)}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label>Township *</Label>
+              <Label>{t('form.township')}</Label>
               <Select
                 value={township}
                 onValueChange={(val) => val && setTownship(String(val))}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue>{township || 'Select township'}</SelectValue>
+                  <SelectValue>
+                    {township ? getTownshipLabel(township, lang) : t('search.township')}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {townships.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
+                  {townships.map((ts) => (
+                    <SelectItem key={ts} value={ts}>
+                      {getTownshipLabel(ts, lang)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -436,21 +466,21 @@ export function ListingForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="listing-address">Street / Ward / Estate Address *</Label>
+            <Label htmlFor="listing-address">{t('form.address')}</Label>
             <Input
               id="listing-address"
               required
               minLength={5}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="e.g. Golden Valley Road, Bahan Township"
+              placeholder={t('form.addressPlaceholder')}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="listing-price">
-                Price in Lakhs MMK * {listingType === 'rent' ? '(Rent)' : '(Sale)'}
+                {listingType === 'rent' ? t('form.priceLakhsRent') : t('form.priceLakhsSale')}
               </Label>
               <Input
                 id="listing-price"
@@ -464,26 +494,26 @@ export function ListingForm({
               />
               {computedMmk > 0 && (
                 <p className="text-xs font-medium text-primary">
-                  = {formatMmk(computedMmk)}
+                  = {formatMmk(computedMmk, lang)}
                 </p>
               )}
             </div>
 
             {listingType === 'rent' && (
               <div className="space-y-2">
-                <Label>Rent Period</Label>
+                <Label>{t('form.rentPeriod')}</Label>
                 <Select
                   value={rentPeriod}
                   onValueChange={(val) => val && setRentPeriod(val as RentPeriod)}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue>
-                      {rentPeriod === 'month' ? 'Per Month' : 'Per Year'}
+                      {rentPeriod === 'month' ? t('form.perMonthOpt') : t('form.perYearOpt')}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="month">Per Month</SelectItem>
-                    <SelectItem value="year">Per Year</SelectItem>
+                    <SelectItem value="month">{t('form.perMonthOpt')}</SelectItem>
+                    <SelectItem value="year">{t('form.perYearOpt')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -495,14 +525,14 @@ export function ListingForm({
       {/* 3. Specs & Amenities */}
       <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>3. Specifications &amp; Amenities</CardTitle>
+          <CardTitle>{t('form.sec3Title')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {propertyType !== 'land' && (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="spec-beds">Bedrooms</Label>
+                  <Label htmlFor="spec-beds">{t('detail.bedrooms')}</Label>
                   <Input
                     id="spec-beds"
                     type="number"
@@ -513,7 +543,7 @@ export function ListingForm({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="spec-baths">Bathrooms</Label>
+                  <Label htmlFor="spec-baths">{t('detail.bathrooms')}</Label>
                   <Input
                     id="spec-baths"
                     type="number"
@@ -527,7 +557,7 @@ export function ListingForm({
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="spec-area">Area (sqft) *</Label>
+              <Label htmlFor="spec-area">{t('form.areaSqft')}</Label>
               <Input
                 id="spec-area"
                 type="number"
@@ -540,7 +570,7 @@ export function ListingForm({
 
             {propertyType !== 'land' && (
               <div className="space-y-2">
-                <Label htmlFor="spec-floor">Floor / Storeys (optional)</Label>
+                <Label htmlFor="spec-floor">{t('form.floorOptional')}</Label>
                 <Input
                   id="spec-floor"
                   type="number"
@@ -555,24 +585,28 @@ export function ListingForm({
           </div>
 
           <div className="max-w-xs space-y-2">
-            <Label>Furnishing</Label>
+            <Label>{t('detail.furnishing')}</Label>
             <Select
               value={furnishing}
               onValueChange={(val) => val && setFurnishing(val as FurnishingOption)}
             >
               <SelectTrigger className="w-full">
-                <SelectValue>{FURNISHING_LABELS[furnishing]}</SelectValue>
+                <SelectValue>{getFurnishingLabel(furnishing, lang)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="unfurnished">Unfurnished</SelectItem>
-                <SelectItem value="partially_furnished">Partially Furnished</SelectItem>
-                <SelectItem value="fully_furnished">Fully Furnished</SelectItem>
+                <SelectItem value="unfurnished">{getFurnishingLabel('unfurnished', lang)}</SelectItem>
+                <SelectItem value="partially_furnished">
+                  {getFurnishingLabel('partially_furnished', lang)}
+                </SelectItem>
+                <SelectItem value="fully_furnished">
+                  {getFurnishingLabel('fully_furnished', lang)}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2.5">
-            <Label>Amenities</Label>
+            <Label>{t('form.amenitiesLabel')}</Label>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
               {ALL_AMENITIES.map((slug) => {
                 const checked = amenities.includes(slug);
@@ -590,7 +624,7 @@ export function ListingForm({
                       checked={checked}
                       onCheckedChange={(val) => toggleAmenity(slug, Boolean(val))}
                     />
-                    <span>{AMENITY_LABELS[slug]}</span>
+                    <span>{getAmenityLabel(slug, lang)}</span>
                   </label>
                 );
               })}
@@ -602,10 +636,8 @@ export function ListingForm({
       {/* 4. Photos */}
       <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>4. Property Photos *</CardTitle>
-          <CardDescription>
-            Upload 1–10 clear photos (JPEG, PNG, or WebP, max 5 MB each) or add direct image URLs.
-          </CardDescription>
+          <CardTitle>{t('form.sec4Title')}</CardTitle>
+          <CardDescription>{t('form.sec4Desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -625,7 +657,7 @@ export function ListingForm({
               className="gap-2"
             >
               <UploadSimpleIcon weight="bold" className="size-4" />
-              {uploading ? 'Uploading...' : 'Upload Photos from Device'}
+              {uploading ? t('form.uploading') : t('form.uploadPhotos')}
             </Button>
 
             <div className="flex flex-1 gap-2">
@@ -634,12 +666,12 @@ export function ListingForm({
                 <Input
                   value={photoUrlInput}
                   onChange={(e) => setPhotoUrlInput(e.target.value)}
-                  placeholder="Or paste an https:// image URL..."
+                  placeholder={t('form.urlPlaceholder')}
                   className="pl-9"
                 />
               </div>
               <Button type="button" variant="secondary" onClick={handleAddPhotoUrl}>
-                Add URL
+                {t('form.addUrl')}
               </Button>
             </div>
           </div>
@@ -647,10 +679,8 @@ export function ListingForm({
           {photos.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 py-10 text-center">
               <ImageIcon className="size-8 text-muted-foreground" />
-              <p className="mt-2 text-sm font-medium text-foreground">No photos added yet</p>
-              <p className="text-xs text-muted-foreground">
-                Add at least 1 photo to showcase your property.
-              </p>
+              <p className="mt-2 text-sm font-medium text-foreground">{t('form.noPhotos')}</p>
+              <p className="text-xs text-muted-foreground">{t('form.noPhotosDesc')}</p>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -668,7 +698,7 @@ export function ListingForm({
                     {photo.isCover && (
                       <Badge className="absolute top-2 left-2 gap-1 rounded-full bg-primary text-[11px] text-primary-foreground">
                         <StarIcon weight="fill" className="size-3" />
-                        Cover
+                        {t('form.cover')}
                       </Badge>
                     )}
                   </div>
@@ -682,7 +712,7 @@ export function ListingForm({
                           ),
                         )
                       }
-                      placeholder="Optional caption (e.g. Living room)"
+                      placeholder={t('form.captionPlaceholder')}
                       className="h-8 text-xs"
                     />
                     <div className="flex items-center justify-between gap-1">
@@ -714,7 +744,7 @@ export function ListingForm({
                             size="xs"
                             onClick={() => setCoverPhoto(idx)}
                           >
-                            Set Cover
+                            {t('form.setCover')}
                           </Button>
                         )}
                       </div>
@@ -739,14 +769,12 @@ export function ListingForm({
       {/* 5. Contact */}
       <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>5. Contact Details</CardTitle>
-          <CardDescription>
-            Buyers and tenants will use these details to reach you.
-          </CardDescription>
+          <CardTitle>{t('form.sec5Title')}</CardTitle>
+          <CardDescription>{t('form.sec5Desc')}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="contact-name">Contact Name *</Label>
+            <Label htmlFor="contact-name">{t('form.contactName')}</Label>
             <Input
               id="contact-name"
               required
@@ -755,7 +783,7 @@ export function ListingForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="contact-phone">Phone / Viber Number *</Label>
+            <Label htmlFor="contact-phone">{t('form.contactPhone')}</Label>
             <Input
               id="contact-phone"
               required
@@ -771,11 +799,11 @@ export function ListingForm({
         <Button type="submit" size="lg" disabled={submitting || uploading} className="min-w-44">
           {submitting
             ? mode === 'create'
-              ? 'Publishing...'
-              : 'Saving changes...'
+              ? t('form.publishing')
+              : t('form.savingChanges')
             : mode === 'create'
-              ? 'Publish Property Listing'
-              : 'Save Listing Changes'}
+              ? t('form.publishBtn')
+              : t('form.saveChangesBtn')}
         </Button>
       </div>
     </form>

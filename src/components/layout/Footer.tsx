@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
 import { HouseLineIcon, MapPinIcon } from '@phosphor-icons/react';
+import { useI18n } from '@/context/I18nContext';
 
 export function Footer() {
+  const { t } = useI18n();
+
   return (
     <footer className="mt-16 border-t border-border/80 bg-muted/40">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -13,25 +16,22 @@ export function Footer() {
               </div>
               <span className="text-base font-semibold tracking-tight">ShweHome</span>
             </Link>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Open-access Myanmar real estate portal connecting buyers, tenants, and property
-              owners across Yangon, Mandalay, and Bago.
-            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t('footer.desc')}</p>
           </div>
 
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Explore
+              {t('footer.explore')}
             </h3>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/buy" className="transition-colors hover:text-primary">
-                  Buy Property
+                  {t('footer.buyProperty')}
                 </Link>
               </li>
               <li>
                 <Link to="/rent" className="transition-colors hover:text-primary">
-                  Rent Property
+                  {t('footer.rentProperty')}
                 </Link>
               </li>
               <li>
@@ -39,7 +39,7 @@ export function Footer() {
                   to="/listings?propertyType=condo"
                   className="transition-colors hover:text-primary"
                 >
-                  Condominiums
+                  {t('footer.condos')}
                 </Link>
               </li>
               <li>
@@ -47,7 +47,7 @@ export function Footer() {
                   to="/listings?propertyType=house"
                   className="transition-colors hover:text-primary"
                 >
-                  Houses &amp; Villas
+                  {t('footer.houses')}
                 </Link>
               </li>
               <li>
@@ -55,7 +55,7 @@ export function Footer() {
                   to="/listings?propertyType=land"
                   className="transition-colors hover:text-primary"
                 >
-                  Land Plots
+                  {t('footer.land')}
                 </Link>
               </li>
             </ul>
@@ -63,7 +63,7 @@ export function Footer() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Cities
+              {t('footer.cities')}
             </h3>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
@@ -72,7 +72,7 @@ export function Footer() {
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
                 >
                   <MapPinIcon className="size-3.5 text-primary" />
-                  Yangon Properties
+                  {t('footer.yangonProps')}
                 </Link>
               </li>
               <li>
@@ -81,7 +81,7 @@ export function Footer() {
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
                 >
                   <MapPinIcon className="size-3.5 text-primary" />
-                  Mandalay Properties
+                  {t('footer.mandalayProps')}
                 </Link>
               </li>
               <li>
@@ -90,7 +90,7 @@ export function Footer() {
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
                 >
                   <MapPinIcon className="size-3.5 text-primary" />
-                  Bago Properties
+                  {t('footer.bagoProps')}
                 </Link>
               </li>
             </ul>
@@ -98,22 +98,22 @@ export function Footer() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Owners &amp; Agents
+              {t('footer.ownersAgents')}
             </h3>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/listings/new" className="transition-colors hover:text-primary">
-                  Post a Listing for Free
+                  {t('footer.postFree')}
                 </Link>
               </li>
               <li>
                 <Link to="/dashboard" className="transition-colors hover:text-primary">
-                  Manage My Listings
+                  {t('footer.manageListings')}
                 </Link>
               </li>
               <li>
                 <Link to="/register" className="transition-colors hover:text-primary">
-                  Create Account
+                  {t('footer.createAccount')}
                 </Link>
               </li>
             </ul>
@@ -121,8 +121,8 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} ShweHome Myanmar Property Portal. All rights reserved.</p>
-          <p>Prices quoted in Lakhs MMK (1 Lakh = 100,000 MMK).</p>
+          <p>{t('footer.copyright', { year: new Date().getFullYear() })}</p>
+          <p>{t('footer.lakhsNote')}</p>
         </div>
       </div>
     </footer>

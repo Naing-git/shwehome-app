@@ -11,13 +11,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { useI18n } from '@/context/I18nContext';
 import {
   ALL_PROPERTY_TYPES,
-  CITY_LABELS,
-  FURNISHING_LABELS,
+  getCityLabel,
+  getFurnishingLabel,
+  getLocationName,
+  getPropertyTypeLabel,
+  getTownshipLabel,
   lakhsToMmk,
   mmkToLakhs,
-  PROPERTY_TYPE_LABELS,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type {
@@ -36,24 +39,13 @@ interface SearchFiltersProps {
   onReset: () => void;
 }
 
-const SALE_PRICE_PRESETS = [
-  { label: 'Under 2,500L', minLakhs: undefined, maxLakhs: 2500 },
-  { label: '2,500L – 5,000L', minLakhs: 2500, maxLakhs: 5000 },
-  { label: '5,000L+', minLakhs: 5000, maxLakhs: undefined },
-];
-
-const RENT_PRICE_PRESETS = [
-  { label: 'Under 10L', minLakhs: undefined, maxLakhs: 10 },
-  { label: '10L – 25L', minLakhs: 10, maxLakhs: 25 },
-  { label: '25L+', minLakhs: 25, maxLakhs: undefined },
-];
-
 export function SearchFilters({
   filters,
   locations,
   onChange,
   onReset,
 }: SearchFiltersProps) {
+  const { lang, t } = useI18n();
   const [keyword, setKeyword] = useState(filters.q ?? '');
   const [minLakhsInput, setMinLakhsInput] = useState(
     filters.minPrice ? String(mmkToLakhs(filters.minPrice)) : '',
@@ -108,12 +100,30 @@ export function SearchFilters({
     });
   };
 
-  const pricePresets = filters.listingType === 'rent' ? RENT_PRICE_PRESETS : SALE_PRICE_PRESETS;
+  const salePresets = [
+    { label: t('search.presetUnder', { amount: '2,500' }), minLakhs: undefined, maxLakhs: 2500 },
+    {
+      label: t('search.presetBetween', { min: '2,500', max: '5,000' }),
+      minLakhs: 2500,
+      maxLakhs: 5000,
+    },
+    { label: t('search.presetAbove', { amount: '5,000' }), minLakhs: 5000, maxLakhs: undefined },
+  ];
+
+  const rentPresets = [
+    { label: t('search.presetUnder', { amount: '10' }), minLakhs: undefined, maxLakhs: 10 },
+    { label: t('search.presetBetween', { min: '10', max: '25' }), minLakhs: 10, maxLakhs: 25 },
+    { label: t('search.presetAbove', { amount: '25' }), minLakhs: 25, maxLakhs: undefined },
+  ];
+
+  const pricePresets = filters.listingType === 'rent' ? rentPresets : salePresets;
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">Filter Properties</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          {t('search.filterProperties')}
+        </h2>
         <Button
           type="button"
           variant="ghost"
@@ -122,21 +132,21 @@ export function SearchFilters({
           className="gap-1 text-muted-foreground hover:text-foreground"
         >
           <ArrowCounterClockwiseIcon className="size-3.5" />
-          Reset
+          {t('search.reset')}
         </Button>
       </div>
 
       {/* Transaction Type */}
       <div className="space-y-2">
         <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Transaction
+          {t('search.transaction')}
         </Label>
         <div className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
           {(
             [
-              { value: undefined, label: 'All' },
-              { value: 'sale', label: 'Buy' },
-              { value: 'rent', label: 'Rent' },
+              { value: undefined, label: t('search.all') },
+              { value: 'sale', label: t('nav.buy') },
+              { value: 'rent', label: t('nav.rent') },
             ] as Array<{ value: ListingType | undefined; label: string }>
           ).map((tab) => {
             const active = filters.listingType === tab.value;
@@ -168,8 +178,11 @@ export function SearchFilters({
 
       {/* Keyword */}
       <form onSubmit={applyKeyword} className="space-y-2">
-        <Label htmlFor="filter-q" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Keyword
+        <Label
+          htmlFor="filter-q"
+          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        >
+          {t('search.keyword')}
         </Label>
         <div className="flex gap-1.5">
           <div className="relative flex-1">
@@ -178,12 +191,12 @@ export function SearchFilters({
               id="filter-q"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Road, estate, keyword..."
+              placeholder={t('search.keywordPlaceholder')}
               className="pl-9"
             />
           </div>
           <Button type="submit" size="sm" variant="secondary">
-            Go
+            {t('search.go')}
           </Button>
         </div>
       </form>
@@ -194,7 +207,7 @@ export function SearchFilters({
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            City / Region
+            {t('search.cityRegion')}
           </Label>
           <Select
             value={filters.city ?? 'all'}
@@ -205,14 +218,14 @@ export function SearchFilters({
           >
             <SelectTrigger className="w-full">
               <SelectValue>
-                {filters.city ? CITY_LABELS[filters.city] : 'All Cities (Yangon, Mandalay, Bago)'}
+                {filters.city ? getCityLabel(filters.city, lang) : t('search.allCitiesFull')}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Cities</SelectItem>
+              <SelectItem value="all">{t('home.allCities')}</SelectItem>
               {locations.map((loc) => (
                 <SelectItem key={loc.slug} value={loc.slug}>
-                  {loc.name} ({loc.activeCount})
+                  {getLocationName(loc, lang)} ({loc.activeCount})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -221,7 +234,7 @@ export function SearchFilters({
 
         <div className="space-y-1.5">
           <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Township
+            {t('search.township')}
           </Label>
           <Select
             value={filters.township ?? 'all'}
@@ -236,17 +249,17 @@ export function SearchFilters({
             <SelectTrigger className="w-full">
               <SelectValue>
                 {filters.township
-                  ? filters.township
+                  ? getTownshipLabel(filters.township, lang)
                   : filters.city
-                    ? `All ${CITY_LABELS[filters.city]} Townships`
-                    : 'Select a city first'}
+                    ? t('search.allCityTownships', { city: getCityLabel(filters.city, lang) })
+                    : t('search.selectCityFirst')}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Townships</SelectItem>
+              <SelectItem value="all">{t('search.allTownships')}</SelectItem>
               {townships.map((township) => (
                 <SelectItem key={township} value={township}>
-                  {township}
+                  {getTownshipLabel(township, lang)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -259,7 +272,7 @@ export function SearchFilters({
       {/* Property Types */}
       <div className="space-y-2">
         <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Property Type
+          {t('search.propertyType')}
         </Label>
         <div className="flex flex-wrap gap-1.5">
           {ALL_PROPERTY_TYPES.map((type) => {
@@ -276,7 +289,7 @@ export function SearchFilters({
                     : 'border-border bg-background text-foreground hover:bg-muted',
                 )}
               >
-                {PROPERTY_TYPE_LABELS[type]}
+                {getPropertyTypeLabel(type, lang)}
               </button>
             );
           })}
@@ -288,7 +301,7 @@ export function SearchFilters({
       {/* Price Range (Lakhs MMK) */}
       <div className="space-y-2.5">
         <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Price Range (Lakhs MMK)
+          {t('search.priceRange')}
         </Label>
         <div className="flex flex-wrap gap-1.5">
           {pricePresets.map((preset) => {
@@ -322,7 +335,7 @@ export function SearchFilters({
           <Input
             type="number"
             min={0}
-            placeholder="Min Lakhs"
+            placeholder={t('search.minLakhs')}
             value={minLakhsInput}
             onChange={(e) => setMinLakhsInput(e.target.value)}
             onBlur={applyPriceRange}
@@ -330,14 +343,14 @@ export function SearchFilters({
           <Input
             type="number"
             min={0}
-            placeholder="Max Lakhs"
+            placeholder={t('search.maxLakhs')}
             value={maxLakhsInput}
             onChange={(e) => setMaxLakhsInput(e.target.value)}
             onBlur={applyPriceRange}
           />
         </div>
         <Button type="button" variant="outline" size="sm" className="w-full" onClick={applyPriceRange}>
-          Apply Price
+          {t('search.applyPrice')}
         </Button>
       </div>
 
@@ -346,7 +359,7 @@ export function SearchFilters({
       {/* Bedrooms */}
       <div className="space-y-2">
         <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Bedrooms
+          {t('search.bedrooms')}
         </Label>
         <div className="grid grid-cols-5 gap-1">
           {[undefined, 1, 2, 3, 4].map((count) => {
@@ -363,7 +376,7 @@ export function SearchFilters({
                     : 'border-border bg-background text-foreground hover:bg-muted',
                 )}
               >
-                {count ? `${count}+` : 'Any'}
+                {count ? `${count}+` : t('search.any')}
               </button>
             );
           })}
@@ -373,7 +386,7 @@ export function SearchFilters({
       {/* Furnishing */}
       <div className="space-y-1.5">
         <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Furnishing
+          {t('search.furnishing')}
         </Label>
         <Select
           value={filters.furnishing ?? 'all'}
@@ -386,14 +399,18 @@ export function SearchFilters({
         >
           <SelectTrigger className="w-full">
             <SelectValue>
-              {filters.furnishing ? FURNISHING_LABELS[filters.furnishing] : 'Any Furnishing'}
+              {filters.furnishing
+                ? getFurnishingLabel(filters.furnishing, lang)
+                : t('search.anyFurnishing')}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Any Furnishing</SelectItem>
-            <SelectItem value="fully_furnished">Fully Furnished</SelectItem>
-            <SelectItem value="partially_furnished">Partially Furnished</SelectItem>
-            <SelectItem value="unfurnished">Unfurnished</SelectItem>
+            <SelectItem value="all">{t('search.anyFurnishing')}</SelectItem>
+            <SelectItem value="fully_furnished">{getFurnishingLabel('fully_furnished', lang)}</SelectItem>
+            <SelectItem value="partially_furnished">
+              {getFurnishingLabel('partially_furnished', lang)}
+            </SelectItem>
+            <SelectItem value="unfurnished">{getFurnishingLabel('unfurnished', lang)}</SelectItem>
           </SelectContent>
         </Select>
       </div>

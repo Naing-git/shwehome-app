@@ -6,11 +6,13 @@ import { ListingForm } from '@/components/listings/ListingForm';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { listingsApi } from '@/lib/api';
 import type { ListingWritePayload } from '@/types/api';
 
 export function EditListingPage() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -34,9 +36,9 @@ export function EditListingPage() {
   if (isError || !listing) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-xl font-bold">Listing not found</h1>
+        <h1 className="text-xl font-bold">{t('detail.notFoundTitle')}</h1>
         <Link to="/dashboard" className={`${buttonVariants()} mt-4`}>
-          Return to Dashboard
+          {t('form.returnDashboard')}
         </Link>
       </div>
     );
@@ -45,12 +47,10 @@ export function EditListingPage() {
   if (user && listing.owner.id !== user.id) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-xl font-bold">Permission denied</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          You can only edit property listings that belong to your account.
-        </p>
+        <h1 className="text-xl font-bold">{t('form.permissionDenied')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t('form.permissionDesc')}</p>
         <Link to="/dashboard" className={`${buttonVariants()} mt-4`}>
-          Go to My Listings
+          {t('form.goMyListings')}
         </Link>
       </div>
     );
@@ -60,7 +60,7 @@ export function EditListingPage() {
     setSubmitting(true);
     try {
       const updated = await listingsApi.update(listing.id, payload);
-      toast.success('Listing updated successfully');
+      toast.success(t('form.updatedToast'));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['listings'] }),
         queryClient.invalidateQueries({ queryKey: ['listing', listing.id] }),
@@ -78,10 +78,10 @@ export function EditListingPage() {
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-          Manage Listing
+          {t('form.editEyebrow')}
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-          Edit Property Listing
+          {t('form.editTitle')}
         </h1>
       </div>
 

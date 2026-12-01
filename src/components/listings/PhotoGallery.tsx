@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon, ImagesIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useI18n } from '@/context/I18nContext';
 import { resolvePhotoUrl } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ListingPhoto } from '@/types/api';
@@ -12,6 +13,7 @@ interface PhotoGalleryProps {
 }
 
 export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
+  const { t } = useI18n();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -124,7 +126,9 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
           className="absolute right-4 bottom-4 gap-1.5 bg-white/95 text-slate-900 shadow-md backdrop-blur-xs hover:bg-white dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-900"
         >
           <ImagesIcon className="size-4" />
-          View all {safePhotos.length} {safePhotos.length === 1 ? 'photo' : 'photos'}
+          {safePhotos.length === 1
+            ? t('detail.viewAllPhotoSingle')
+            : t('detail.viewAllPhotos', { count: safePhotos.length })}
         </Button>
       </div>
 
@@ -132,7 +136,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
         <DialogContent className="max-w-4xl gap-4 p-4 sm:max-w-4xl sm:p-6">
           <DialogTitle className="pr-10 text-sm font-semibold text-muted-foreground">
-            Photo {activeIndex + 1} of {safePhotos.length}
+            {t('detail.photoOf', { current: activeIndex + 1, total: safePhotos.length })}
             {current.caption ? ` — ${current.caption}` : ''}
           </DialogTitle>
 

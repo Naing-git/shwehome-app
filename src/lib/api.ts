@@ -14,6 +14,15 @@ import type {
 } from '@/types/api';
 
 const TOKEN_STORAGE_KEY = 'shwehome_auth_token';
+const LANG_STORAGE_KEY = 'shwehome_lang';
+
+export function getStoredLang(): 'en' | 'my' {
+  try {
+    return window.localStorage.getItem(LANG_STORAGE_KEY) === 'my' ? 'my' : 'en';
+  } catch {
+    return 'en';
+  }
+}
 
 export function getStoredToken(): string | null {
   try {
@@ -63,6 +72,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
+  }
+  if (!headers.has('Accept-Language')) {
+    headers.set('Accept-Language', getStoredLang());
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {

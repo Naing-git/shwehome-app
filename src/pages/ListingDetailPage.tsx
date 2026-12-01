@@ -50,17 +50,21 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 import { ApiClientError, listingsApi } from '@/lib/api';
 import {
-  AMENITY_LABELS,
-  CITY_LABELS,
   formatLakhs,
   formatMmk,
   formatRelativeDate,
   formatSqft,
-  FURNISHING_LABELS,
-  PROPERTY_TYPE_LABELS,
-  STATUS_LABELS,
+  getAmenityLabel,
+  getCityLabel,
+  getFurnishingLabel,
+  getListingDescription,
+  getListingTitle,
+  getPropertyTypeLabel,
+  getStatusLabel,
+  getTownshipLabel,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ListingStatus } from '@/types/api';
@@ -70,6 +74,7 @@ export function ListingDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, isAuthenticated } = useAuth();
+  const { lang, t } = useI18n();
 
   const { data: listing, isLoading, isError } = useQuery({
     queryKey: ['listing', slug],
@@ -103,7 +108,7 @@ export function ListingDetailPage() {
   const handleToggleFavorite = async () => {
     if (!listing) return;
     if (!isAuthenticated) {
-      toast.info('Please sign in to save properties');
+      toast.info(t('listing.savePrompt'));
       navigate(`/login?redirect=${encodeURIComponent(`/listings/${listing.slug}`)}`);
       return;
     }
@@ -113,15 +118,15 @@ export function ListingDetailPage() {
     try {
       if (next) {
         await listingsApi.favorite(listing.id);
-        toast.success('Added to your saved homes');
+        toast.success(t('listing.savedToast'));
       } else {
         await listingsApi.unfavorite(listing.id);
-        toast.success('Removed from saved homes');
+        toast.success(t('listing.unsavedToast'));
       }
       await queryClient.invalidateQueries({ queryKey: ['me', 'favorites'] });
     } catch {
       setFavorited(!next);
-      toast.error('Failed to update saved status');
+      toast.error(t('listing.saveError'));
     }
   };
 
@@ -129,7 +134,7 @@ export function ListingDetailPage() {
     if (!listing) return;
     try {
       await navigator.clipboard.writeText(listing.contactPhone);
-      toast.success(`Copied ${listing.contactPhone}`);
+      toast.success(t('detail.copiedPhone', { phone: listing.contactPhone }));
     } catch {
       toast.info(listing.contactPhone);
     }
@@ -148,10 +153,10 @@ export function ListingDetailPage() {
       });
       setInquirySent(true);
       setMessage('');
-      toast.success('Inquiry sent to the property owner!');
+      toast.success(t('detail.inquirySentToast'));
     } catch (err) {
       const msg =
-        err instanceof ApiClientError ? err.message : 'Failed to send inquiry. Check your fields.';
+        err instanceof ApiClientError ? err.message : t('listing.saveError');
       toast.error(msg);
     } finally {
       setSubmittingInquiry(false);
@@ -162,12 +167,14 @@ export function ListingDetailPage() {
     if (!listing) return;
     try {
       await listingsApi.update(listing.id, { status: nextStatus });
-      toast.success(`Listing marked as ${STATUS_LABELS[nextStatus]}`);
+      toast.success(
+        t('detail.statusUpdatedToast', { status: getStatusLabel(nextStatus, lang) }),
+      );
       await queryClient.invalidateQueries({ queryKey: ['listing', slug] });
       await queryClient.invalidateQueries({ queryKey: ['listings'] });
       await queryClient.invalidateQueries({ queryKey: ['me', 'listings'] });
     } catch {
-      toast.error('Could not update listing status');
+      toast.error(t('listing.saveError'));
     }
   };
 
@@ -176,13 +183,13 @@ export function ListingDetailPage() {
     setDeleting(true);
     try {
       await listingsApi.remove(listing.id);
-      toast.success('Listing deleted');
+      toast.success(t('detail.deletedToast'));
       await queryClient.invalidateQueries({ queryKey: ['listings'] });
       await queryClient.invalidateQueries({ queryKey: ['me', 'listings'] });
       await queryClient.invalidateQueries({ queryKey: ['locations'] });
       navigate('/dashboard?tab=listings');
     } catch {
-      toast.error('Failed to delete listing');
+      toast.error(t('listing.saveError'));
       setDeleting(false);
     }
   };
@@ -203,18 +210,20 @@ export function ListingDetailPage() {
   if (isError || !listing) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold">Property Not Found</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          This listing may have been removed or archived by its owner.
-        </p>
+        <h1 className="text-2xl font-bold">{t('detail.notFoundTitle')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t('detail.notFoundDesc')}</p>
         <Link to="/listings" className={cn(buttonVariants({ variant: 'default' }), 'mt-6')}>
-          Back to all listings
+          {t('detail.backToListings')}
         </Link>
       </div>
     );
   }
 
   const isOwner = Boolean(user && user.id === listing.owner.id);
+  const displayTitle = getListingTitle(listing, lang);
+  const displayDescription = getListingDescription(listing, lang);
+  const cityLabel = getCityLabel(listing.city, lang);
+  const townshipLabel = getTownshipLabel(listing.township, lang);
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -222,26 +231,26 @@ export function ListingDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <Link to="/" className="hover:text-primary">
-            Home
+            {t('detail.home')}
           </Link>
           <span>/</span>
           <Link to={`/listings?city=${listing.city}`} className="hover:text-primary">
-            {CITY_LABELS[listing.city]}
+            {cityLabel}
           </Link>
           <span>/</span>
           <Link
             to={`/listings?city=${listing.city}&township=${encodeURIComponent(listing.township)}`}
             className="hover:text-primary"
           >
-            {listing.township}
+            {townshipLabel}
           </Link>
           <span>/</span>
-          <span className="max-w-52 truncate text-foreground">{listing.title}</span>
+          <span className="max-w-52 truncate text-foreground">{displayTitle}</span>
         </nav>
 
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1.5">
           <ArrowLeftIcon className="size-4" />
-          Back
+          {t('detail.back')}
         </Button>
       </div>
 
@@ -249,8 +258,12 @@ export function ListingDetailPage() {
       {isOwner && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Badge className="rounded-full bg-primary text-primary-foreground">Your Listing</Badge>
-            <span>Status: {STATUS_LABELS[listing.status]}</span>
+            <Badge className="rounded-full bg-primary text-primary-foreground">
+              {t('detail.yourListing')}
+            </Badge>
+            <span>
+              {t('detail.statusLabel', { status: getStatusLabel(listing.status, lang) })}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Select
@@ -260,13 +273,13 @@ export function ListingDetailPage() {
               }}
             >
               <SelectTrigger size="sm" className="w-36 bg-background">
-                <SelectValue>{STATUS_LABELS[listing.status]}</SelectValue>
+                <SelectValue>{getStatusLabel(listing.status, lang)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="sold">Sold</SelectItem>
-                <SelectItem value="rented">Rented</SelectItem>
-                <SelectItem value="archived">Archived</SelectItem>
+                <SelectItem value="active">{getStatusLabel('active', lang)}</SelectItem>
+                <SelectItem value="sold">{getStatusLabel('sold', lang)}</SelectItem>
+                <SelectItem value="rented">{getStatusLabel('rented', lang)}</SelectItem>
+                <SelectItem value="archived">{getStatusLabel('archived', lang)}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -275,7 +288,7 @@ export function ListingDetailPage() {
               className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1.5')}
             >
               <PencilSimpleIcon className="size-4" />
-              Edit
+              {t('detail.edit')}
             </Link>
 
             <AlertDialog>
@@ -283,24 +296,23 @@ export function ListingDetailPage() {
                 render={<Button variant="destructive" size="sm" className="gap-1.5" />}
               >
                 <TrashIcon className="size-4" />
-                Delete
+                {t('detail.delete')}
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this property listing?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('detail.deleteConfirmTitle')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This permanently deletes &ldquo;{listing.title}&rdquo; along with its photos
-                    and inquiries. This action cannot be undone.
+                    {t('detail.deleteConfirmDesc', { title: displayTitle })}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{t('detail.cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
                     disabled={deleting}
                     onClick={handleDelete}
                   >
-                    {deleting ? 'Deleting...' : 'Delete Listing'}
+                    {deleting ? t('detail.deleting') : t('detail.deleteListing')}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -310,7 +322,7 @@ export function ListingDetailPage() {
       )}
 
       {/* Photo Gallery */}
-      <PhotoGallery photos={listing.photos} title={listing.title} />
+      <PhotoGallery photos={listing.photos} title={displayTitle} />
 
       {/* Detail Body + Contact Sidebar */}
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
@@ -326,20 +338,20 @@ export function ListingDetailPage() {
                     : 'bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100',
                 )}
               >
-                {listing.listingType === 'sale' ? 'For Sale' : 'For Rent'}
+                {listing.listingType === 'sale' ? t('listing.forSale') : t('listing.forRent')}
               </Badge>
               <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs font-medium">
-                {PROPERTY_TYPE_LABELS[listing.propertyType]}
+                {getPropertyTypeLabel(listing.propertyType, lang)}
               </Badge>
               {listing.status !== 'active' && (
                 <Badge className="rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white">
-                  {STATUS_LABELS[listing.status]}
+                  {getStatusLabel(listing.status, lang)}
                 </Badge>
               )}
               {listing.featured && (
                 <Badge variant="outline" className="gap-1 rounded-full px-3 py-1 text-xs">
                   <SparkleIcon weight="fill" className="size-3.5 text-amber-500" />
-                  Featured
+                  {t('listing.featured')}
                 </Badge>
               )}
             </div>
@@ -347,24 +359,24 @@ export function ListingDetailPage() {
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
               <div className="space-y-1.5">
                 <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  {listing.title}
+                  {displayTitle}
                 </h1>
                 <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                   <MapPinIcon weight="fill" className="size-4 shrink-0 text-primary" />
-                  {listing.address} · {listing.township}, {CITY_LABELS[listing.city]}
+                  {listing.address} · {townshipLabel}, {cityLabel}
                 </p>
               </div>
 
               <div className="shrink-0 sm:text-right">
                 <p className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-                  {formatLakhs(listing.priceMmk, listing.rentPeriod)}
+                  {formatLakhs(listing.priceMmk, listing.rentPeriod, lang)}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
-                  {formatMmk(listing.priceMmk)}
+                  {formatMmk(listing.priceMmk, lang)}
                   {listing.rentPeriod === 'month'
-                    ? ' / month'
+                    ? t('detail.perMonth')
                     : listing.rentPeriod === 'year'
-                      ? ' / year'
+                      ? t('detail.perYear')
                       : ''}
                 </p>
               </div>
@@ -375,7 +387,7 @@ export function ListingDetailPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {listing.propertyType !== 'land' && (
               <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5">
-                <p className="text-xs font-medium text-muted-foreground">Bedrooms</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('detail.bedrooms')}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-base font-semibold">
                   <BedIcon className="size-4 text-primary" />
                   {listing.bedrooms}
@@ -384,7 +396,7 @@ export function ListingDetailPage() {
             )}
             {listing.propertyType !== 'land' && (
               <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5">
-                <p className="text-xs font-medium text-muted-foreground">Bathrooms</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('detail.bathrooms')}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-base font-semibold">
                   <BathtubIcon className="size-4 text-primary" />
                   {listing.bathrooms}
@@ -392,30 +404,32 @@ export function ListingDetailPage() {
               </div>
             )}
             <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5">
-              <p className="text-xs font-medium text-muted-foreground">Floor Area</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('detail.floorArea')}</p>
               <p className="mt-1 flex items-center gap-1.5 text-base font-semibold">
                 <RulerIcon className="size-4 text-primary" />
-                {formatSqft(listing.areaSqft)}
+                {formatSqft(listing.areaSqft, lang)}
               </p>
             </div>
             <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5">
-              <p className="text-xs font-medium text-muted-foreground">Furnishing</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('detail.furnishing')}</p>
               <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
                 <BuildingsIcon className="size-4 text-primary" />
-                {FURNISHING_LABELS[listing.furnishing]}
+                {getFurnishingLabel(listing.furnishing, lang)}
               </p>
             </div>
             {listing.floorLevel !== null && (
               <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5">
-                <p className="text-xs font-medium text-muted-foreground">Floor / Storeys</p>
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t('detail.floorStoreys')}
+                </p>
                 <p className="mt-1 flex items-center gap-1.5 text-base font-semibold">
                   <StairsIcon className="size-4 text-primary" />
-                  Level {listing.floorLevel}
+                  {t('detail.level', { n: listing.floorLevel })}
                 </p>
               </div>
             )}
             <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5">
-              <p className="text-xs font-medium text-muted-foreground">Views</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('detail.viewsLabel')}</p>
               <p className="mt-1 flex items-center gap-1.5 text-base font-semibold">
                 <EyeIcon className="size-4 text-primary" />
                 {listing.viewsCount}
@@ -427,12 +441,12 @@ export function ListingDetailPage() {
 
           {/* Description */}
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold tracking-tight">Property Overview</h2>
+            <h2 className="text-lg font-semibold tracking-tight">{t('detail.overview')}</h2>
             <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-              {listing.description}
+              {displayDescription}
             </p>
             <p className="text-xs text-muted-foreground">
-              Listed {formatRelativeDate(listing.createdAt)}
+              {t('listing.listed', { time: formatRelativeDate(listing.createdAt, lang) })}
             </p>
           </div>
 
@@ -441,15 +455,15 @@ export function ListingDetailPage() {
             <>
               <Separator />
               <div className="space-y-3">
-                <h2 className="text-lg font-semibold tracking-tight">Amenities &amp; Features</h2>
+                <h2 className="text-lg font-semibold tracking-tight">{t('detail.amenities')}</h2>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {listing.amenities.map((slug) => (
+                  {listing.amenities.map((amenity) => (
                     <div
-                      key={slug}
+                      key={amenity}
                       className="flex items-center gap-2 rounded-2xl border border-border/70 bg-card px-3.5 py-2.5 text-sm font-medium"
                     >
                       <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-primary" />
-                      <span>{AMENITY_LABELS[slug] ?? slug}</span>
+                      <span>{getAmenityLabel(amenity, lang)}</span>
                     </div>
                   ))}
                 </div>
@@ -472,7 +486,7 @@ export function ListingDetailPage() {
                   <div>
                     <CardTitle className="text-base">{listing.contactName}</CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      Posted by {listing.owner.name}
+                      {t('detail.postedBy', { name: listing.owner.name })}
                     </p>
                   </div>
                 </div>
@@ -520,9 +534,9 @@ export function ListingDetailPage() {
               {inquirySent ? (
                 <div className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-4 text-center">
                   <CheckCircleIcon weight="fill" className="mx-auto size-8 text-primary" />
-                  <h3 className="text-sm font-semibold">Inquiry Delivered</h3>
+                  <h3 className="text-sm font-semibold">{t('detail.inquiryDelivered')}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {listing.contactName} has received your message and can contact you directly.
+                    {t('detail.inquiryDeliveredDesc', { name: listing.contactName })}
                   </p>
                   <Button
                     type="button"
@@ -531,15 +545,15 @@ export function ListingDetailPage() {
                     className="mt-2"
                     onClick={() => setInquirySent(false)}
                   >
-                    Send another message
+                    {t('detail.sendAnother')}
                   </Button>
                 </div>
               ) : (
                 <form onSubmit={handleSendInquiry} className="space-y-3">
-                  <h3 className="text-sm font-semibold">Send an Inquiry</h3>
+                  <h3 className="text-sm font-semibold">{t('detail.sendInquiryTitle')}</h3>
                   <div className="space-y-1.5">
                     <Label htmlFor="inq-name" className="text-xs">
-                      Your Name *
+                      {t('detail.yourName')}
                     </Label>
                     <Input
                       id="inq-name"
@@ -551,7 +565,7 @@ export function ListingDetailPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="inq-phone" className="text-xs">
-                      Phone Number *
+                      {t('detail.phoneNumber')}
                     </Label>
                     <Input
                       id="inq-phone"
@@ -563,7 +577,7 @@ export function ListingDetailPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="inq-email" className="text-xs">
-                      Email (optional)
+                      {t('detail.emailOptional')}
                     </Label>
                     <Input
                       id="inq-email"
@@ -575,7 +589,7 @@ export function ListingDetailPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="inq-message" className="text-xs">
-                      Message *
+                      {t('detail.message')}
                     </Label>
                     <Textarea
                       id="inq-message"
@@ -584,7 +598,7 @@ export function ListingDetailPage() {
                       rows={3}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="I'm interested in this property and would like to arrange a viewing..."
+                      placeholder={t('detail.messagePlaceholder')}
                     />
                   </div>
                   <Button
@@ -593,7 +607,7 @@ export function ListingDetailPage() {
                     disabled={submittingInquiry}
                   >
                     <PaperPlaneRightIcon weight="fill" className="size-4" />
-                    {submittingInquiry ? 'Sending...' : 'Send Inquiry'}
+                    {submittingInquiry ? t('detail.sending') : t('detail.sendInquiryBtn')}
                   </Button>
                 </form>
               )}
@@ -607,13 +621,13 @@ export function ListingDetailPage() {
         <section className="space-y-5 border-t border-border/80 pt-10">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold tracking-tight">
-              Similar Properties in {CITY_LABELS[listing.city]}
+              {t('detail.similarTitle', { city: cityLabel })}
             </h2>
             <Link
               to={`/listings?city=${listing.city}&listingType=${listing.listingType}`}
               className="text-sm font-semibold text-primary hover:underline"
             >
-              See more
+              {t('detail.seeMore')}
             </Link>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
