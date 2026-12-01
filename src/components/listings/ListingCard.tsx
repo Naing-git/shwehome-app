@@ -98,7 +98,7 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
             {listing.listingType === 'sale' ? 'For Sale' : 'For Rent'}
           </Badge>
           {listing.featured && (
-            <Badge className="gap-1 rounded-full border-0 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-foreground shadow-xs backdrop-blur-xs">
+            <Badge className="gap-1 rounded-full border-0 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-900 shadow-xs backdrop-blur-xs dark:bg-slate-900/90 dark:text-slate-100">
               <SparkleIcon weight="fill" className="size-3 text-amber-500" />
               Featured
             </Badge>
@@ -119,8 +119,8 @@ export function ListingCard({ listing, showStatus = false }: ListingCardProps) {
           onClick={handleToggleFavorite}
           aria-label={favorited ? 'Remove from saved homes' : 'Save property'}
           className={cn(
-            'absolute top-3 right-3 flex size-8 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-xs backdrop-blur-xs transition-all hover:scale-105 hover:bg-white',
-            favorited && 'text-rose-500',
+            'absolute top-3 right-3 flex size-8 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-xs backdrop-blur-xs transition-all hover:scale-105 hover:bg-white dark:bg-slate-900/85 dark:text-slate-200 dark:hover:bg-slate-900',
+            favorited && 'text-rose-500 dark:text-rose-400',
           )}
         >
           <HeartIcon weight={favorited ? 'fill' : 'regular'} className="size-4" />

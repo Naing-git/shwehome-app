@@ -121,7 +121,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
           variant="secondary"
           size="sm"
           onClick={() => openAt(0)}
-          className="absolute right-4 bottom-4 gap-1.5 bg-white/95 text-foreground shadow-md backdrop-blur-xs hover:bg-white"
+          className="absolute right-4 bottom-4 gap-1.5 bg-white/95 text-slate-900 shadow-md backdrop-blur-xs hover:bg-white dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-900"
         >
           <ImagesIcon className="size-4" />
           View all {safePhotos.length} {safePhotos.length === 1 ? 'photo' : 'photos'}
@@ -150,7 +150,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                   size="icon"
                   onClick={goPrev}
                   aria-label="Previous photo"
-                  className="absolute top-1/2 left-3 -translate-y-1/2 bg-white/90 text-foreground shadow-md hover:bg-white"
+                  className="absolute top-1/2 left-3 -translate-y-1/2 bg-white/90 text-slate-900 shadow-md hover:bg-white dark:bg-slate-900/85 dark:text-white dark:hover:bg-slate-900"
                 >
                   <CaretLeftIcon weight="bold" className="size-5" />
                 </Button>
@@ -160,7 +160,7 @@ export function PhotoGallery({ photos, title }: PhotoGalleryProps) {
                   size="icon"
                   onClick={goNext}
                   aria-label="Next photo"
-                  className="absolute top-1/2 right-3 -translate-y-1/2 bg-white/90 text-foreground shadow-md hover:bg-white"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 bg-white/90 text-slate-900 shadow-md hover:bg-white dark:bg-slate-900/85 dark:text-white dark:hover:bg-slate-900"
                 >
                   <CaretRightIcon weight="bold" className="size-5" />
                 </Button>

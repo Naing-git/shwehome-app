@@ -323,7 +323,7 @@ export function ListingDetailPage() {
                   'rounded-full px-3 py-1 text-xs font-semibold',
                   listing.listingType === 'sale'
                     ? 'bg-primary text-primary-foreground'
-                    : 'bg-slate-900 text-white',
+                    : 'bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100',
                 )}
               >
                 {listing.listingType === 'sale' ? 'For Sale' : 'For Rent'}
@@ -482,7 +482,10 @@ export function ListingDetailPage() {
                   size="icon"
                   onClick={handleToggleFavorite}
                   aria-label={favorited ? 'Unsave listing' : 'Save listing'}
-                  className={cn(favorited && 'border-rose-200 bg-rose-50 text-rose-500')}
+                  className={cn(
+                    favorited &&
+                      'border-rose-200 bg-rose-50 text-rose-500 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-400',
+                  )}
                 >
                   <HeartIcon weight={favorited ? 'fill' : 'regular'} className="size-5" />
                 </Button>

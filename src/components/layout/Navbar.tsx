@@ -13,6 +13,7 @@ import {
   SquaresFourIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react';
+import { ThemeSegmentedControl, ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -147,6 +148,8 @@ export function Navbar() {
 
         {/* Desktop Right Actions */}
         <div className="hidden items-center gap-2.5 md:flex">
+          <ThemeToggle />
+
           <Link
             to="/listings/new"
             className={cn(
@@ -245,6 +248,7 @@ export function Navbar() {
 
         {/* Mobile Menu */}
         <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle size="icon-sm" />
           <Link
             to="/listings/new"
             className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'gap-1')}
@@ -298,6 +302,13 @@ export function Navbar() {
                     {city.label}
                   </Link>
                 ))}
+                <div className="my-2 border-t border-border/60" />
+                <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Appearance
+                </p>
+                <div className="px-2 py-1">
+                  <ThemeSegmentedControl />
+                </div>
                 <div className="my-2 border-t border-border/60" />
                 {isAuthenticated && user ? (
                   <>

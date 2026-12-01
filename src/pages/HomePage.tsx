@@ -90,7 +90,7 @@ export function HomePage() {
           </div>
 
           {/* Search Card */}
-          <div className="mx-auto mt-8 max-w-4xl rounded-3xl border border-white/15 bg-background/97 p-3 shadow-2xl backdrop-blur-md sm:p-4">
+          <div className="mx-auto mt-8 max-w-4xl rounded-3xl border border-white/15 bg-background/97 p-3 shadow-2xl backdrop-blur-md dark:border-border/80 dark:bg-card/95 sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
               <div className="inline-flex rounded-full bg-muted p-1">
                 <button

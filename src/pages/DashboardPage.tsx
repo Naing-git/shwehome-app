@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { ThemeSegmentedControl } from '@/components/layout/ThemeToggle';
 import { ListingCard } from '@/components/listings/ListingCard';
 import {
   AlertDialog,
@@ -278,7 +279,7 @@ export function DashboardPage() {
                             'rounded-full text-[11px]',
                             item.listingType === 'sale'
                               ? 'bg-primary text-primary-foreground'
-                              : 'bg-slate-900 text-white',
+                              : 'bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100',
                           )}
                         >
                           {item.listingType === 'sale' ? 'For Sale' : 'For Rent'}
@@ -291,7 +292,8 @@ export function DashboardPage() {
                           className={cn(
                             'rounded-full text-[11px]',
                             item.status === 'active' && 'border-primary/30 text-primary',
-                            item.status !== 'active' && 'bg-amber-500/15 text-amber-700',
+                            item.status !== 'active' &&
+                              'bg-amber-500/15 text-amber-700 dark:text-amber-300',
                           )}
                         >
                           {STATUS_LABELS[item.status]}
@@ -486,7 +488,19 @@ export function DashboardPage() {
         </TabsContent>
 
         {/* Tab 4: Profile */}
-        <TabsContent value="profile">
+        <TabsContent value="profile" className="space-y-6">
+          <Card className="max-w-xl rounded-3xl">
+            <CardHeader>
+              <CardTitle>Appearance</CardTitle>
+              <CardDescription>
+                Choose Light, Dark, or match your system preference (shortcut: press D).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ThemeSegmentedControl className="max-w-xs" />
+            </CardContent>
+          </Card>
+
           <Card className="max-w-xl rounded-3xl">
             <CardHeader>
               <CardTitle>Profile Settings</CardTitle>

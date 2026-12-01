@@ -1,11 +1,14 @@
 import type * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, SpinnerIcon } from "@phosphor-icons/react"
+import { useTheme } from "@/components/theme-provider"
 
-const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
+const Toaster = ({ theme, ...props }: ToasterProps) => {
+  const { resolvedTheme } = useTheme()
+
   return (
     <Sonner
-      theme={theme}
+      theme={theme ?? resolvedTheme}
       className="toaster group"
       icons={{
         success: (
